@@ -275,6 +275,10 @@ fn drop_invalid_declarations(
                 drop_invalid_declarations(&mut supports.rules, source, diagnostics);
             }
             CssRule::LayerBlock(layer) => drop_invalid_declarations(&mut layer.rules, source, diagnostics),
+            CssRule::Container(container) => {
+                drop_invalid_declarations(&mut container.rules, source, diagnostics);
+            }
+            CssRule::Scope(scope) => drop_invalid_declarations(&mut scope.rules, source, diagnostics),
             CssRule::Page(page) => {
                 check_page_size(&mut page.declarations, page.loc, source, diagnostics);
                 check_block(&mut page.declarations, page.loc, source, diagnostics);
@@ -1156,6 +1160,50 @@ mod tests {
             panic!("style rule")
         };
         assert_eq!(rule.declarations.declarations.len(), 3);
+    }
+
+    #[test]
+    fn drops_and_reports_invalid_declarations_in_scope_and_container_rules() {
+        // As in style rules at the top level, in `@media` or nested in another style rule, the
+        // invalid declarations are left out: they do not act as `unset`. (`8px__` is how
+        // `author_css` makes a unitless length invalid.)
+        let sheet = Stylesheet::parse(
+            "@scope (html) {\n  .a { color: red; font-size: 8px }\n  .a { color: notacolor; font-size: .5px__ }\n}\n\
+             @container (min-width: 1px) {\n  .b { margin-left: 50px__; margin-right: 5px }\n}",
+            Origin::Author,
+            "test.css",
+        );
+        let found: Vec<(&str, u32)> = sheet
+            .diagnostics()
+            .iter()
+            .map(|diagnostic| (diagnostic.code, diagnostic.line))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("css.invalid-value", 3),
+                ("css.invalid-value", 3),
+                ("css.invalid-value", 6)
+            ]
+        );
+        let kept = |rules: &CssRuleList<'static>| -> Vec<usize> {
+            rules
+                .0
+                .iter()
+                .map(|rule| match rule {
+                    CssRule::Style(style) => style.declarations.declarations.len(),
+                    _ => panic!("style rule"),
+                })
+                .collect()
+        };
+        let CssRule::Scope(scope) = &sheet.sheet.rules.0[0] else {
+            panic!("scope rule")
+        };
+        assert_eq!(kept(&scope.rules), [2, 0]);
+        let CssRule::Container(container) = &sheet.sheet.rules.0[1] else {
+            panic!("container rule")
+        };
+        assert_eq!(kept(&container.rules), [1]);
     }
 
     #[test]

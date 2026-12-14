@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Fixed
 
 - A page number in a table of a running element, such as "Page X of Y" in a cell of a footer table, showed the number of the first page on every page: the layout of a table is kept for every page it is on, and so was the table of the running element, with the text of its cells. In an inline table, it showed the number of another page where the line was as wide as there (page 9 showed 6). A table in a margin box whose cells show page numbers or named strings is now laid out for each page, with its number, as a running element in a `<div>` already was. An inline table in two margin boxes of a page, one of which sets the page counter of its own (`counter-increment: page 100`), showed the value of the first in both; each shows its own now ([#21](https://github.com/nforst/fagus/issues/21)).
+- An invalid declaration in a style rule inside `@scope` or `@container`, such as `font-size: .5` or `color: notacolor`, was kept and acted as `unset`, without the warning `css.invalid-value`: an element took its parent's value instead of the one an earlier rule gave it. Such declarations are now left out with the warning, as in Chrome and as they already were in style rules at the top level, in `@media`, `@supports`, `@layer` and nested in other style rules ([#24](https://github.com/nforst/fagus/issues/24)).
 
 ## [1.4.0] - 2026-12-04
 

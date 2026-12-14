@@ -4845,6 +4845,38 @@ mod tests {
     }
 
     #[test]
+    fn ignores_and_reports_invalid_declarations_in_scope_and_container_rules() {
+        // The declarations of the second rule are invalid and left out, as in Chrome: the heading
+        // keeps the red and the 8px of the first rule, not the green and the 30px of its parent.
+        for (open, line) in [
+            ("@scope (html) {", 4),
+            (
+                "body { container-type: inline-size }\n@container (min-width: 1px) {",
+                5,
+            ),
+        ] {
+            let html = format!(
+                "<!DOCTYPE html><style>\n{open}\n  .a {{ color: red; font-size: 8px }}\n  .a {{ color: notacolor; font-size: .5; margin-left: 50 }}\n}}\n</style>\
+                 <div style=\"font-size: 30px; color: green\"><h4 class=a>byline</h4></div>"
+            );
+            let output = engine()
+                .render_with_diagnostics(&Document::html(html).created(CREATED).tagged(false))
+                .expect("rendered");
+            let content = streams(&output.pdf);
+            assert!(
+                content.contains("1 0 0 rg") && content.contains(" 8 Tf"),
+                "{open}: {content}"
+            );
+            let found: Vec<_> = output
+                .diagnostics
+                .iter()
+                .map(|diagnostic| (diagnostic.code, diagnostic.line))
+                .collect();
+            assert_eq!(found, [("css.invalid-value", line); 3], "{open}");
+        }
+    }
+
+    #[test]
     fn takes_the_viewport_from_the_first_page() {
         // The first page is a named page without margins: `50vw` is half of its 400px, not of
         // the 300px the default page leaves, as in Chrome.
