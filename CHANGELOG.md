@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-14
+
 ### Fixed
 
 - A page number in a table of a running element, such as "Page X of Y" in a cell of a footer table, showed the number of the first page on every page: the layout of a table is kept for every page it is on, and so was the table of the running element, with the text of its cells. In an inline table, it showed the number of another page where the line was as wide as there (page 9 showed 6). A table in a margin box whose cells show page numbers or named strings is now laid out for each page, with its number, as a running element in a `<div>` already was. An inline table in two margin boxes of a page, one of which sets the page counter of its own (`counter-increment: page 100`), showed the value of the first in both; each shows its own now ([#21](https://github.com/nforst/fagus/issues/21)).
@@ -248,7 +250,8 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/nforst/fagus/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/nforst/fagus/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/nforst/fagus/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/nforst/fagus/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/nforst/fagus/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/nforst/fagus/compare/v1.2.0...v1.2.1
