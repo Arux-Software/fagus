@@ -13,7 +13,7 @@ namespace Fagus\Internal;
 final class Release
 {
     /** The version of the binary. */
-    public const string VERSION = '1.4.0';
+    public const string VERSION = '1.4.1';
 
     /** The GitHub repository whose releases hold the binaries. */
     public const string REPOSITORY = 'nforst/fagus';
@@ -25,13 +25,13 @@ final class Release
      * @var array<string, string>
      */
     public const array BINARIES = [
-        'aarch64-apple-darwin' => '4b8b012af715cce7abae952a644451cdf79cb672b6b2d72d2a7b2567e9b12d1a',
-        'aarch64-unknown-linux-gnu' => '4ef70c020115bdd0ac8ad48ad1961d1e55074669adcf13c17524a92b4f87cf67',
-        'aarch64-unknown-linux-musl' => '87c1367e12eab53f3beb965c07043a4f23e6577a90c5dec6bf5ae2453e765d1b',
-        'x86_64-apple-darwin' => '1f1a728092b75293d86171a562e9d074b393d414f91897163815b8911f6074ad',
-        'x86_64-pc-windows-msvc' => '9b90696a689eba8d4ded0b26810741d19923a69c5783d56f2cacb6bdcab91328',
-        'x86_64-unknown-freebsd' => '522652cc058d95af13d7dcbbc9b5c5dda2a27ddba2102d49446728ca32390c48',
-        'x86_64-unknown-linux-gnu' => '14c69734735aee204c1e6750898d4a407e5f4ed364287018a65c2725adb88ef2',
-        'x86_64-unknown-linux-musl' => '122eee1de9a9365a8804f76d6c79b96005434541aa5b69ea9d56519ad06992d4',
+        'aarch64-apple-darwin' => '16eca2f4dfd5d9c300555f91d8fb497eaeeac87a95318928561c6b935eec6418',
+        'aarch64-unknown-linux-gnu' => '341fe2e782cd9b5f543f290cebd956e96675ab736980fa7046fbc9bc7ddb09df',
+        'aarch64-unknown-linux-musl' => '613879126e8908bc8e53a0b6b55e21eec62def8918e0c43f909b639816dcb953',
+        'x86_64-apple-darwin' => 'e4265a1ac3b6f94340db522a834ee0b09dd000cff86928922a0a3c91e5865184',
+        'x86_64-pc-windows-msvc' => '710a76fc13ab25b78ce8de5e7d9420c5c4e7326f567abb378b967836681cda7c',
+        'x86_64-unknown-freebsd' => 'eef2b3fbff00c8f220a182730e7b01b5af372a11f04c34c0fe1ba5c5e1d69316',
+        'x86_64-unknown-linux-gnu' => 'b1c1bc01c5f26d75eb28c20094917f734119a7c50cdc2f61252f0db4c65073de',
+        'x86_64-unknown-linux-musl' => '3a2b3eece6e64058d0926c9a2d7eb9d5b6e78323c46b919318b3588dc52e457c',
     ];
 }
