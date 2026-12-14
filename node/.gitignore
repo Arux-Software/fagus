@@ -1,0 +1,5 @@
+/dist/
+/node_modules/
+# Copied from the repository's root when the package is packed.
+/LICENSE-MIT
+/LICENSE-APACHE

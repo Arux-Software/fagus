@@ -1,0 +1,779 @@
+{
+    "documents": {
+        "html": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "xhtml with directories": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "xhtml": true,
+                "base": "/app/resources/pdf/invoices",
+                "root": "/app/resources/pdf",
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 77,
+                    "sha256": "fbd2098dbe9807bacf8b2ab9704182dc078df5807594332b22dfb7511b3152fa"
+                }
+            ]
+        },
+        "stylesheets and resources": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "stylesheets": [
+                    {
+                        "name": "stylesheet",
+                        "blob": 1
+                    },
+                    {
+                        "name": "app.css",
+                        "blob": 2
+                    }
+                ],
+                "resources": [
+                    {
+                        "url": "logo.png",
+                        "blob": 3
+                    },
+                    {
+                        "url": "42",
+                        "blob": 4
+                    },
+                    {
+                        "url": "a.css",
+                        "blob": 5
+                    }
+                ],
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 50,
+                    "sha256": "6930388a55549318dabba68cec523d645bfeea3156543ce08f3c8f9e7d21182b"
+                },
+                {
+                    "length": 16,
+                    "sha256": "9e07b08613fbdd60c86e0c2c79ebb9d9500026029d194b2ed4851042c026f26e"
+                },
+                {
+                    "length": 18,
+                    "sha256": "b76fab049c6c5eb84c3802571605bf763ab5b9b8dda4d86be95b25d86632894b"
+                },
+                {
+                    "length": 22,
+                    "sha256": "f4f027157efab5e0ffd94b48968d5912ee40dd2dfa490f628a1acd06e8ddfbf5"
+                },
+                {
+                    "length": 15,
+                    "sha256": "3c6e08746d68c77eca434583ac0af945a27e9dd29878628eaa4061b6055040f9"
+                },
+                {
+                    "length": 15,
+                    "sha256": "ec85a1831a0e193079350ce31a4f4e3edd05c2155e06f646a16805f712cb87c7"
+                }
+            ]
+        },
+        "resolver": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": true,
+                "askMany": true,
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 15,
+                    "sha256": "44382e337d3dd04755ff9af7af83eb5a356e2191c559693a1910b6099d6fc91b"
+                }
+            ]
+        },
+        "resolveMany": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": true,
+                "askMany": true,
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 15,
+                    "sha256": "44382e337d3dd04755ff9af7af83eb5a356e2191c559693a1910b6099d6fc91b"
+                }
+            ]
+        },
+        "resolveMany then resolver": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": true,
+                "askMany": true,
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 15,
+                    "sha256": "44382e337d3dd04755ff9af7af83eb5a356e2191c559693a1910b6099d6fc91b"
+                }
+            ]
+        },
+        "options": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "conformance": "3b",
+                "tagged": false,
+                "accessible": true,
+                "forms": true,
+                "imageQuality": 80,
+                "layout": true
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "options turned off again": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "conformance": "2u",
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "attachments": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "attachments": [
+                    {
+                        "name": "daten.bin",
+                        "mime": "application/octet-stream",
+                        "relationship": "unspecified",
+                        "description": null,
+                        "blob": 1
+                    },
+                    {
+                        "name": "notiz.txt",
+                        "mime": "text/plain",
+                        "relationship": "supplement",
+                        "description": "Eine Notiz",
+                        "blob": 2
+                    },
+                    {
+                        "name": "leer.csv",
+                        "mime": "text/csv",
+                        "relationship": "data",
+                        "description": "",
+                        "blob": 3
+                    }
+                ]
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                },
+                {
+                    "length": 10,
+                    "sha256": "bfb8727b212d0408c244c555161044d17f19a52014a849de6f4d679a627f5630"
+                },
+                {
+                    "length": 6,
+                    "sha256": "dacc874c2bd53ebe5e4e58ff2d986849d5e178e70f823dc9efe9615301ea4b02"
+                },
+                {
+                    "length": 0,
+                    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                }
+            ]
+        },
+        "factur-x": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "facturX": {
+                    "blob": 1,
+                    "profile": "xrechnung",
+                    "version": "3.0",
+                    "description": "XRechnung Invoice"
+                }
+            },
+            "blobs": [
+                {
+                    "length": 15,
+                    "sha256": "5083c639fc98a40c3cecd507eaec61045cd099da3d2ad1dc1fe4a324e7c78e0e"
+                },
+                {
+                    "length": 27,
+                    "sha256": "3236739d916fd8e11543fc4fe17045a32082e63b3694c44e9f1d5317fe0cf546"
+                }
+            ]
+        },
+        "factur-x from the XML": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "conformance": "3a",
+                "tagged": true,
+                "facturX": {
+                    "blob": 1
+                }
+            },
+            "blobs": [
+                {
+                    "length": 15,
+                    "sha256": "5083c639fc98a40c3cecd507eaec61045cd099da3d2ad1dc1fe4a324e7c78e0e"
+                },
+                {
+                    "length": 4,
+                    "sha256": "2a31f44da4bd7decbbd3ddfd1a37ae04d02ec665e2c2688816ccc65631586ed1"
+                }
+            ]
+        },
+        "encryption": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "encryption": {
+                    "userPassword": "user",
+                    "ownerPassword": "owner",
+                    "permissions": [
+                        "print",
+                        "copy"
+                    ]
+                }
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "encryption by the owner, reading only": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "encryption": {
+                    "ownerPassword": "owner",
+                    "permissions": []
+                }
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "encryption with an empty user password": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "encryption": {
+                    "userPassword": "",
+                    "ownerPassword": "owner"
+                }
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "initial view": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "view": {
+                    "pageMode": "outlines",
+                    "pageLayout": "two-column-right",
+                    "zoom": "fit-width",
+                    "page": 2,
+                    "fitWindow": true
+                }
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "initial view with a zoom in percent": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "view": {
+                    "zoom": 150.5,
+                    "centerWindow": true
+                }
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "initial view left to the viewer again": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "created": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "created": "2026-11-02T12:00:00Z"
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                }
+            ]
+        },
+        "everything": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": true,
+                "askMany": true,
+                "base": "/srv/pdf",
+                "stylesheets": [
+                    {
+                        "name": "one.css",
+                        "blob": 1
+                    },
+                    {
+                        "name": "two.css",
+                        "blob": 2
+                    }
+                ],
+                "resources": [
+                    {
+                        "url": "a.png",
+                        "blob": 3
+                    },
+                    {
+                        "url": "b.png",
+                        "blob": 4
+                    }
+                ],
+                "conformance": "3u",
+                "tagged": true,
+                "imageQuality": 100,
+                "attachments": [
+                    {
+                        "name": "a.txt",
+                        "mime": "application/octet-stream",
+                        "relationship": "unspecified",
+                        "description": null,
+                        "blob": 5
+                    },
+                    {
+                        "name": "b.txt",
+                        "mime": "text/plain",
+                        "relationship": "source",
+                        "description": null,
+                        "blob": 6
+                    }
+                ],
+                "facturX": {
+                    "blob": 7,
+                    "profile": "basic"
+                },
+                "layout": true,
+                "view": {
+                    "pageMode": "attachments",
+                    "zoom": 100
+                },
+                "created": "2026-02-01T04:59:59Z"
+            },
+            "blobs": [
+                {
+                    "length": 65,
+                    "sha256": "304345d3c59263c637e809990a940ffcfae829706035b6267d3787e1fbc5a24f"
+                },
+                {
+                    "length": 16,
+                    "sha256": "9e07b08613fbdd60c86e0c2c79ebb9d9500026029d194b2ed4851042c026f26e"
+                },
+                {
+                    "length": 17,
+                    "sha256": "74e5f27a1619028aa151e288c7c487e778233411e245e22bfc67cf2bb07ef909"
+                },
+                {
+                    "length": 1,
+                    "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+                },
+                {
+                    "length": 1,
+                    "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+                },
+                {
+                    "length": 16,
+                    "sha256": "0027fb8b60eb93385f10137593be302c5198d778ef2cefb3fd7ee20cf8706c29"
+                },
+                {
+                    "length": 17,
+                    "sha256": "ed2737a4ca8e4c082bc71fa4433e4f6e6951f6d089eb9f4509cf935b71dc9926"
+                },
+                {
+                    "length": 4,
+                    "sha256": "2a31f44da4bd7decbbd3ddfd1a37ae04d02ec665e2c2688816ccc65631586ed1"
+                }
+            ]
+        },
+        "signed with a PKCS#12 file": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "tagged": true,
+                "signature": {
+                    "pkcs12": 1,
+                    "password": "fagus-test-only",
+                    "name": "Rechnungsstelle",
+                    "reason": "Rechnung",
+                    "location": "Berlin",
+                    "contactInfo": "rechnung@example.com",
+                    "time": "2026-11-20T09:00:00Z",
+                    "certify": "fill-forms",
+                    "element": "signature"
+                }
+            },
+            "blobs": [
+                {
+                    "length": 40,
+                    "sha256": "73fc1866587da4cb2fbd918ffdf979ccd515baa54cff7496c5f0e63831b70815"
+                },
+                {
+                    "length": 3467,
+                    "sha256": "225f35db231999fa7c6297765fe365fb02be6a0a576abe78d902cf6756fd33af"
+                }
+            ]
+        },
+        "signed by a signer, encrypted, long-term": {
+            "header": {
+                "id": 1,
+                "html": 0,
+                "ask": false,
+                "stylesheets": [
+                    {
+                        "name": "stylesheet",
+                        "blob": 1
+                    }
+                ],
+                "resources": [
+                    {
+                        "url": "a.png",
+                        "blob": 2
+                    }
+                ],
+                "tagged": true,
+                "encryption": {
+                    "userPassword": "user"
+                },
+                "signature": {
+                    "certificates": [
+                        3,
+                        4
+                    ],
+                    "reason": "Gehaltsabrechnung",
+                    "timestamp": true,
+                    "area": {
+                        "page": 2,
+                        "x": 10.5,
+                        "y": 20,
+                        "width": 100,
+                        "height": 40.25
+                    },
+                    "revocation": true,
+                    "archiveTimestamp": true
+                }
+            },
+            "blobs": [
+                {
+                    "length": 8,
+                    "sha256": "31d8e07ec305ac4e2515d1f0b1c8c603b3858044eb7d97807d6d0970838cb0be"
+                },
+                {
+                    "length": 16,
+                    "sha256": "9e07b08613fbdd60c86e0c2c79ebb9d9500026029d194b2ed4851042c026f26e"
+                },
+                {
+                    "length": 1,
+                    "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+                },
+                {
+                    "length": 1159,
+                    "sha256": "5ff44c6daca32421194bebd8aa07886a639d766c58d96bd5177867ce673cd50c"
+                },
+                {
+                    "length": 10,
+                    "sha256": "bfb8727b212d0408c244c555161044d17f19a52014a849de6f4d679a627f5630"
+                }
+            ]
+        }
+    },
+    "merges": {
+        "every page of each": {
+            "header": {
+                "id": 1,
+                "inputs": [
+                    {
+                        "blob": 0
+                    },
+                    {
+                        "blob": 1
+                    }
+                ]
+            },
+            "blobs": [
+                {
+                    "length": 6,
+                    "sha256": "48f6ee2d23f683b66cbd5718c08846ab88f9842135497e4afbf549dd4febea6a"
+                },
+                {
+                    "length": 6,
+                    "sha256": "585ed6ba40a56b2b0cbb19115c181fb48a38047ab2d219c137739ada4009275e"
+                }
+            ]
+        },
+        "pages, a PDF twice, metadata": {
+            "header": {
+                "id": 1,
+                "inputs": [
+                    {
+                        "blob": 0
+                    },
+                    {
+                        "blob": 1
+                    },
+                    {
+                        "blob": 0
+                    },
+                    {
+                        "blob": 1,
+                        "pages": "2-"
+                    },
+                    {
+                        "blob": 2,
+                        "pages": "3"
+                    },
+                    {
+                        "blob": 0,
+                        "pages": " 1 - 3 , 5, 8- "
+                    }
+                ],
+                "title": "Sammeldruck",
+                "authors": [
+                    "Buchhaltung",
+                    "Fagus"
+                ],
+                "language": "de-DE",
+                "created": "2026-11-27T12:00:00Z",
+                "keepLinks": true,
+                "keepTags": true
+            },
+            "blobs": [
+                {
+                    "length": 1,
+                    "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+                },
+                {
+                    "length": 1,
+                    "sha256": "df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+                },
+                {
+                    "length": 10,
+                    "sha256": "bfb8727b212d0408c244c555161044d17f19a52014a849de6f4d679a627f5630"
+                }
+            ]
+        },
+        "turned off again": {
+            "header": {
+                "id": 1,
+                "inputs": [
+                    {
+                        "blob": 0
+                    }
+                ]
+            },
+            "blobs": [
+                {
+                    "length": 1,
+                    "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+                }
+            ]
+        }
+    },
+    "signs": {
+        "with PKCS#12 data, visible": {
+            "header": {
+                "id": 1,
+                "pdf": 0,
+                "signature": {
+                    "pkcs12": 1,
+                    "password": "geheim",
+                    "area": {
+                        "page": 1,
+                        "x": 380,
+                        "y": 760,
+                        "width": 180,
+                        "height": 50
+                    }
+                }
+            },
+            "blobs": [
+                {
+                    "length": 15,
+                    "sha256": "281a9b6b403e3fecbd92e4b0504bde1ddac566e0478eb038d63a85aed1a8b418"
+                },
+                {
+                    "length": 10,
+                    "sha256": "bfb8727b212d0408c244c555161044d17f19a52014a849de6f4d679a627f5630"
+                }
+            ]
+        },
+        "with a signer and a password": {
+            "header": {
+                "id": 1,
+                "pdf": 0,
+                "signature": {
+                    "certificates": [
+                        1
+                    ],
+                    "reason": "Rechnung",
+                    "timestamp": true
+                },
+                "password": "öffnen"
+            },
+            "blobs": [
+                {
+                    "length": 5,
+                    "sha256": "38523c087796e5d5dd1cf9bad1fb026781a838dd9dd2cf8af58b9f6502a46778"
+                },
+                {
+                    "length": 1159,
+                    "sha256": "5ff44c6daca32421194bebd8aa07886a639d766c58d96bd5177867ce673cd50c"
+                }
+            ]
+        },
+        "with an empty password": {
+            "header": {
+                "id": 1,
+                "pdf": 0,
+                "signature": {
+                    "pkcs12": 1,
+                    "password": "fagus-test-only"
+                }
+            },
+            "blobs": [
+                {
+                    "length": 5,
+                    "sha256": "38523c087796e5d5dd1cf9bad1fb026781a838dd9dd2cf8af58b9f6502a46778"
+                },
+                {
+                    "length": 3467,
+                    "sha256": "225f35db231999fa7c6297765fe365fb02be6a0a576abe78d902cf6756fd33af"
+                }
+            ]
+        },
+        "with a password forgotten": {
+            "header": {
+                "id": 1,
+                "pdf": 0,
+                "signature": {
+                    "pkcs12": 1,
+                    "password": "fagus-test-only"
+                }
+            },
+            "blobs": [
+                {
+                    "length": 5,
+                    "sha256": "38523c087796e5d5dd1cf9bad1fb026781a838dd9dd2cf8af58b9f6502a46778"
+                },
+                {
+                    "length": 3467,
+                    "sha256": "225f35db231999fa7c6297765fe365fb02be6a0a576abe78d902cf6756fd33af"
+                }
+            ]
+        }
+    },
+    "timestampRequests": {
+        "zeros": {
+            "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+            "request": "30390201013031300d06096086480165030402010500042000000000000000000000000000000000000000000000000000000000000000000101ff"
+        },
+        "sevens": {
+            "digest": "0707070707070707070707070707070707070707070707070707070707070707",
+            "request": "30390201013031300d06096086480165030402010500042007070707070707070707070707070707070707070707070707070707070707070101ff"
+        },
+        "counting": {
+            "digest": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+            "request": "30390201013031300d060960864801650304020105000420000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0101ff"
+        },
+        "ones": {
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "request": "30390201013031300d060960864801650304020105000420ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0101ff"
+        }
+    }
+}

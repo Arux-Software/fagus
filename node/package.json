@@ -1,0 +1,54 @@
+{
+  "name": "fagus",
+  "version": "1.4.1",
+  "description": "HTML and CSS to PDF: PDF/A, PDF/UA, ZUGFeRD and Factur-X invoices, forms, encryption and signatures, from a fast engine in Rust without a browser.",
+  "keywords": [
+    "pdf",
+    "html-to-pdf",
+    "css",
+    "pdf-a",
+    "pdf-ua",
+    "zugferd",
+    "factur-x",
+    "invoice"
+  ],
+  "homepage": "https://fagus.niklasforst.de",
+  "bugs": "https://github.com/nforst/fagus/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nforst/fagus.git",
+    "directory": "node"
+  },
+  "license": "MIT OR Apache-2.0",
+  "author": "Niklas Forst",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "README.md"
+  ],
+  "engines": {
+    "node": "^22.12.0 || >=24"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc --project test",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "npm run build && node scripts/licenses.mjs",
+    "version": "node scripts/version.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
+  }
+}
