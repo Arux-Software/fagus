@@ -44,3 +44,4 @@
 - { page: adr/0007-layers-for-screen-and-print, title: "7. Layers for screen and print, and form fields as an option", group: Internals, parent: Architecture decisions, optional: true }
 - { page: adr/0008-c-library-experimental, title: 8. An experimental C library beside the worker, group: Internals, parent: Architecture decisions, optional: true }
 - { page: adr/0009-resources-in-batches, title: "9. Resources in batches, fetching stays with the caller", group: Internals, parent: Architecture decisions, optional: true }
+- { page: adr/0010-clients-for-other-languages, title: "10. Clients for other languages, with Node.js in this repository", group: Internals, parent: Architecture decisions, optional: true }
