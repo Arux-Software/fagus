@@ -98,8 +98,14 @@ describe('binary', () => {
     assert.throws(() => locateBinary(undefined, linux({ env: { FAGUS_BINARY: '' } })), /was not found/);
   });
 
-  it('given with a relative path is taken from the current directory, never from the PATH', () => {
-    const binary = file();
+  it('given with a relative path is taken from the current directory, never from the PATH', (t) => {
+    // Below the current directory: on Windows the temporary directory may be on another drive,
+    // where no relative path leads.
+    const local = mkdtempSync(join(process.cwd(), '.fagus-binary-'));
+    t.after(() => rmSync(local, { recursive: true, force: true }));
+    const binary = join(local, name);
+    writeFileSync(binary, '');
+    chmodSync(binary, 0o755);
     const relativePath = relative(process.cwd(), binary);
     assert.ok(!isAbsolute(relativePath));
 
