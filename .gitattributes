@@ -1,10 +1,12 @@
 # Composer installs nforst/fagus from GitHub's archives, which leave out what is marked here: the
-# package is the PHP code in php/, without the engine's sources and tests.
+# package is the PHP code in php/, without the engine's sources and tests, and without the Node.js
+# package in node/, which npm distributes.
 /.github export-ignore
 /art export-ignore
 /bench export-ignore
 /crates export-ignore
 /fuzz export-ignore
+/node export-ignore
 /docs export-ignore
 /tests export-ignore
 /tools export-ignore

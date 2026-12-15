@@ -1,5 +1,6 @@
 # The actions of the workflows are pinned to commits, with their versions in comments; Dependabot
-# proposes the commits of new versions, all of a week in one pull request.
+# proposes the commits of new versions, all of a week in one pull request. The same for the
+# development dependencies of the Node.js package (it has no others).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,3 +13,19 @@ updates:
       actions:
         patterns:
           - "*"
+  - package-ecosystem: npm
+    directory: /node
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      node:
+        patterns:
+          - "*"
+    ignore:
+      # The types of the oldest Node.js the package supports (engines), so that it uses nothing newer.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # The packages with the binaries have the package's own version, set when it is released.
+      - dependency-name: "@nforst/fagus-*"

@@ -258,3 +258,49 @@ jobs:
       - name: Code style (Pint)
         if: matrix.os == 'ubuntu-latest' && matrix.php == '8.5'
         run: php vendor/bin/pint --test
+
+  # The Node.js package (node/) against the binary built here, on every Node.js it supports and
+  # every system with a runner. The tests run the TypeScript sources directly, which Node.js 22
+  # does from 22.18 on: check-latest installs the newest release of each line instead of an older
+  # one the runner may have cached. `npm ci --ignore-scripts` installs the development
+  # dependencies without their install scripts, which nothing here needs. `npm pack --dry-run`
+  # builds the package as it is packed and lists its files.
+  node:
+    name: Node.js ${{ matrix.node }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: '22' }
+          - { os: ubuntu-latest, node: '24' }
+          - { os: ubuntu-latest, node: '26' }
+          - { os: macos-latest, node: '26' }
+          - { os: windows-latest, node: '26' }
+    defaults:
+      run:
+        shell: bash
+        working-directory: node
+    env:
+      FAGUS_BINARY: ${{ github.workspace }}/target/release/fagus${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.99.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Only the binary: RUSTUP_TOOLCHAIN takes the toolchain installed above instead of
+      # rust-toolchain.toml, whose components (clippy, rustfmt) rustup would add for nothing.
+      - run: cargo build --release -p fagus-cli
+        working-directory: .
+        env:
+          RUSTUP_TOOLCHAIN: 1.99.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          check-latest: true
+      - run: node --version && npm --version
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm pack --dry-run
