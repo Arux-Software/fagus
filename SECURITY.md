@@ -8,12 +8,13 @@ Security fixes go into the latest minor version, as a patch release. Once a new 
 
 | Version | Security fixes |
 |---|---|
-| 1.4.x | Yes |
-| 1.3.x | No (update to 1.4) |
-| 1.2.x | No (update to 1.4) |
-| 1.1.x | No (update to 1.4) |
-| 1.0.x | No (update to 1.4) |
-| < 1.0 | No (update to 1.4) |
+| 1.5.x | Yes |
+| 1.4.x | No (update to 1.5) |
+| 1.3.x | No (update to 1.5) |
+| 1.2.x | No (update to 1.5) |
+| 1.1.x | No (update to 1.5) |
+| 1.0.x | No (update to 1.5) |
+| < 1.0 | No (update to 1.5) |
 
 After a new major version, the table reads like this, for example after 2.0.0 and 2.1.0:
 

@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
 ### Added
 
 - A Node.js package: `npm install fagus` (Node.js 22.12 or newer, an ES module that CommonJS loads with `require()`, without a warning from Node.js 22.13 on, with TypeScript types). It has the API of the PHP package with the same method names, asynchronous: `Fagus.html(html).pdfA('3b').save('invoice.pdf')`, `Document`, `Merge`, `Sign`, `Signature` with PKCS#12 files and signer callbacks for keys in a key management service, timestamps and validation data, `Pdf` with `bytes`, `pages`, `diagnostics`, `timings`, `layout()` and `Pdf.contentDisposition()` for HTTP responses, and `Engine` with the options of PHP's in the same units, `maxDocuments`, `maxMemory`, `close()` and `await using`. Resolvers may return promises and are called for the URLs of a batch at once; each answer of a resolver or signature callback gets the engine's `timeout`, as each answer of the worker does; `render()` takes an `AbortSignal`. An engine runs one worker process, which starts with the first document and does not keep Node.js running while it is idle; several engines render in parallel. Errors are `FagusError`, `EngineError`, `RenderError` with its diagnostics and `InvalidArgumentError`. The binary comes from the npm registry in a package per platform, `@nforst/fagus-<platform>`, an optional dependency at the exact version of `fagus` that holds the binary of the GitHub release byte for byte, without an install script; `FAGUS_BINARY` names another. Every version is published by the release workflow with a provenance attestation, which `npm audit signatures` checks ([node.md](docs/node.md), [deployment.md](docs/deployment.md#nodejs)).
@@ -254,7 +256,8 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/nforst/fagus/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/nforst/fagus/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/nforst/fagus/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/nforst/fagus/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/nforst/fagus/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/nforst/fagus/compare/v1.2.1...v1.3.0
