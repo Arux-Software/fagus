@@ -41,7 +41,7 @@ A release consists of the `fagus` binary for every platform, attached to a GitHu
 
    ```sh
    for package in fagus @nforst/fagus-{darwin-arm64,darwin-x64,linux-x64-gnu,linux-arm64-gnu,linux-x64-musl,linux-arm64-musl,win32-x64,freebsd-x64}; do
-     npm trust github "$package" --file npm.yml --repo nforst/fagus --allow-publish
+     npm trust github "$package" --file npm.yml --repo nforst/fagus --env npm --allow-publish
      sleep 2
    done
    ```
