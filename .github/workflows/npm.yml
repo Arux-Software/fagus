@@ -1,0 +1,290 @@
+name: npm
+
+# Publishes the Node.js package `fagus` and its eight platform packages `@nforst/fagus-<platform>`
+# of a release to npm, after the GitHub release v<version> is published (docs/releasing.md). The
+# platform packages hold the binaries of the release, the very bytes that the PHP package pins:
+# each is checked against SHA256SUMS, its attestation and php/fagus/src/Internal/Release.php of
+# the tag before it is packed. The packages are installed from their tarballs and render a PDF on
+# every system with a runner and in Alpine before anything is published, and again from the
+# registry afterwards.
+#
+# The workflow runs from the tag of the release (`gh workflow run npm.yml --ref v1.5.0 -f
+# version=1.5.0`), so that the code it packs, the workflow that packs it and the commit that the
+# provenance statements name are those of the tag.
+#
+# npm accepts the packages through trusted publishing: the registry trusts the OIDC token of this
+# workflow, so there is no npm token, and every version gets a provenance statement. A version on
+# npm cannot be replaced, only deprecated; a run that fails halfway can run again and publishes
+# what is missing, once it has found that what is there has the bytes of this run.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to publish, as in Cargo.toml and node/package.json (1.5.0); run from the tag v<version>
+        required: true
+      tag:
+        description: "The dist-tag: latest, next (for a prerelease), or latest-<major>.<minor> (for a patch release of an older minor version)"
+        required: true
+        default: latest
+
+permissions: {}
+
+# One run at a time: two runs publishing at once could each find a package missing.
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  TAG: ${{ inputs.tag }}
+  # npm at least 12.2, at an exact version; Dependabot does not update it.
+  NPM_VERSION: 12.2.3
+  # Alpine, where npm must choose the musl package, by digest; Dependabot does not update it.
+  ALPINE_IMAGE: node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pack:
+    name: Check and pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # gh attestation verify reads the attestations of the binaries.
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Run from the tag: the workflow of the tag publishes the code of the tag, and the provenance
+      # names its commit. A run from a branch, with a copy of this file that may be changed, does
+      # not publish.
+      - name: Check the inputs
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "$VERSION is not a version."; exit 1; }
+          [[ "$GITHUB_REF" == "refs/tags/v$VERSION" ]] || { echo "Run this workflow from the tag v$VERSION (--ref v$VERSION), not $GITHUB_REF."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the version
+        run: |
+          grep -q "^version = \"$VERSION\"$" Cargo.toml || { echo "Cargo.toml is not at version $VERSION"; exit 1; }
+          test "$(jq -r .version node/package.json)" = "$VERSION" || { echo "node/package.json is not at version $VERSION"; exit 1; }
+          grep -q "public const string VERSION = '$VERSION';" php/fagus/src/Internal/Release.php || { echo "Release.php does not pin $VERSION"; exit 1; }
+      # Without registry-url: it writes an .npmrc that takes the token in NODE_AUTH_TOKEN, which
+      # npm would use instead of trusted publishing.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - run: npm install --global "npm@$NPM_VERSION" && npm --version
+      # latest, next or latest-<major>.<minor>, and none for a version lower than the one it has
+      # (node/scripts/dist-tag.mjs). Checked again before publishing.
+      - name: Check the dist-tag
+        run: node node/scripts/dist-tag.mjs "$VERSION" "$TAG"
+      # Target, release file and package, one line each, from the table the packages are made from.
+      - name: List the targets
+        run: |
+          node --input-type=module -e "
+            const { TARGETS } = await import('./node/src/internal/targets.ts');
+            for (const target of TARGETS) console.log(target.triple, target.asset, target.package);
+          " > "$RUNNER_TEMP/targets.txt"
+          cat "$RUNNER_TEMP/targets.txt"
+          test "$(wc -l < "$RUNNER_TEMP/targets.txt")" -eq 8
+      # A draft is not found by its tag: the release must be published, and a prerelease on
+      # GitHub is one on npm.
+      - name: Download the binaries
+        run: |
+          gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isPrerelease > "$RUNNER_TEMP/release.json"
+          if [[ "$TAG" != next && "$(jq -r .isPrerelease "$RUNNER_TEMP/release.json")" == true ]]; then
+            echo "v$VERSION is a prerelease on GitHub; publish it with the dist-tag next."
+            exit 1
+          fi
+          patterns=(-p SHA256SUMS)
+          while read -r _ asset _; do patterns+=(-p "$asset"); done < "$RUNNER_TEMP/targets.txt"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" -D release "${patterns[@]}"
+          ls -l release
+      # Each binary has its line in SHA256SUMS and its attestation from the release workflow of
+      # this repository (as tools/pin-binaries.php checks them), and the sum that Release.php pins
+      # at the tag: npm gets exactly the bytes that the PHP package installs.
+      - name: Check the binaries
+        run: |
+          while read -r _ asset _; do
+            line=$(awk -v file="$asset" '$2 == file || $2 == "*" file' release/SHA256SUMS)
+            [[ -n "$line" ]] || { echo "SHA256SUMS lists no $asset" >&2; exit 1; }
+            echo "$line"
+          done < "$RUNNER_TEMP/targets.txt" > "$RUNNER_TEMP/binaries.sums"
+          (cd release && sha256sum -c "$RUNNER_TEMP/binaries.sums")
+          while read -r triple asset _; do
+            gh attestation verify "release/$asset" --repo nforst/fagus \
+              --signer-workflow nforst/fagus/.github/workflows/release.yml > /dev/null
+            sum=$(awk -v file="$asset" '$2 == file || $2 == "*" file { print $1 }' release/SHA256SUMS)
+            pinned=$(sed -n "s/^ *'$triple' => '\([0-9a-f]\{64\}\)',\$/\1/p" php/fagus/src/Internal/Release.php)
+            [[ "$sum" == "$pinned" ]] || { echo "$asset has $sum, Release.php pins ${pinned:-nothing}"; exit 1; }
+            echo "$asset: sum, attestation and pin hold"
+          done < "$RUNNER_TEMP/targets.txt"
+      # The development dependencies without their install scripts, which the build does not need.
+      - name: Build
+        working-directory: node
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      # The platform packages, and `fagus` with them as optional dependencies at exactly this
+      # version (node/scripts/platform-packages.mjs). npm keeps the mode of the binaries.
+      - name: Pack
+        run: |
+          node node/scripts/platform-packages.mjs "$VERSION" release packages
+          mkdir tarballs
+          for directory in packages/*/; do
+            (cd "$directory" && npm pack --pack-destination "$GITHUB_WORKSPACE/tarballs")
+          done
+          tarballs=(tarballs/*.tgz)
+          test "${#tarballs[@]}" -eq 9
+          (cd tarballs && sha512sum ./*.tgz)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: tarballs/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Installed from the tarballs into an empty project, offline, the packages render a PDF on every
+  # system with a runner and in Alpine, where npm must choose the musl package
+  # (node/scripts/smoke.mjs). Nothing is published unless all of them do.
+  smoke:
+    name: From the tarballs (${{ matrix.name }})
+    needs: pack
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux x64, os: ubuntu-latest }
+          - { name: linux arm64, os: ubuntu-24.04-arm }
+          - { name: macos arm64, os: macos-latest }
+          - { name: windows x64, os: windows-latest }
+          - { name: alpine x64, os: ubuntu-latest, alpine: true }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: tarballs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !matrix.alpine }}
+        with:
+          node-version: '26'
+      - name: Install and render
+        if: ${{ !matrix.alpine }}
+        run: node node/scripts/smoke.mjs "$VERSION" tarballs
+      - name: Install and render in Alpine
+        if: matrix.alpine
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work:ro" -w /work/node "$ALPINE_IMAGE" \
+            node scripts/smoke.mjs "$VERSION" /work/tarballs
+
+  # The tarballs that were checked, the platform packages first and `fagus` last, so that its
+  # optional dependencies exist when it appears. Before anything is published, every package that
+  # is on npm at this version already must have the bytes of its tarball here: such a package is
+  # left as it is (a second run after a partial failure publishes the rest), one with other bytes
+  # fails the run. The environment `npm` holds the job for the maintainer's approval.
+  publish:
+    name: Publish
+    needs: [pack, smoke]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      # The OIDC token that npm's trusted publishing and the provenance statements rest on.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - run: npm install --global "npm@$NPM_VERSION" && npm --version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: tarballs
+      # Again, as another release may have gone out while this run waited for its approval.
+      - name: Check the dist-tag
+        run: node node/scripts/dist-tag.mjs "$VERSION" "$TAG"
+      # npm's integrity of a version is the SHA-512 of its tarball.
+      - name: Compare with what npm has
+        run: |
+          platforms=(tarballs/nforst-fagus-*-"$VERSION".tgz)
+          test "${#platforms[@]}" -eq 8
+          : > "$RUNNER_TEMP/publish.txt"
+          differ=0
+          for tarball in "${platforms[@]}" "tarballs/fagus-$VERSION.tgz"; do
+            name=$(tar -xzOf "$tarball" package/package.json | jq -r .name)
+            version=$(tar -xzOf "$tarball" package/package.json | jq -r .version)
+            [[ "$version" == "$VERSION" ]] || { echo "::error::$tarball is of version $version"; exit 1; }
+            integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | base64 -w0)"
+            if published=$(npm view "$name@$VERSION" dist.integrity --json --prefer-online 2> /dev/null); then
+              published=$(jq -r . <<< "$published")
+              if [[ "$published" == "$integrity" ]]; then
+                echo "$name@$VERSION is on npm already, with the same bytes."
+              else
+                echo "::error::$name@$VERSION is on npm with other bytes ($published) than $tarball ($integrity)."
+                differ=1
+              fi
+            elif [[ "$(jq -r '.error.code // empty' <<< "$published" 2> /dev/null)" == E404 ]]; then
+              echo "$name@$VERSION is to be published."
+              echo "$tarball" >> "$RUNNER_TEMP/publish.txt"
+            else
+              echo "::error::npm view $name@$VERSION failed: $published"
+              exit 1
+            fi
+          done
+          if [[ "$differ" != 0 ]]; then
+            echo "Nothing is published: a version on npm cannot be replaced. Release a new patch version."
+            exit 1
+          fi
+      - name: Publish
+        run: |
+          while read -r tarball; do
+            npm publish "$tarball" --tag "$TAG" --access public
+          done < "$RUNNER_TEMP/publish.txt"
+
+  # What users get: fagus@<version> from the registry, in an empty project on every system with a
+  # runner and in Alpine, renders a PDF, and npm audit signatures checks the registry's signatures
+  # and the provenance of the packages.
+  registry:
+    name: From the registry (${{ matrix.name }})
+    needs: publish
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux x64, os: ubuntu-latest }
+          - { name: linux arm64, os: ubuntu-24.04-arm }
+          - { name: macos arm64, os: macos-latest }
+          - { name: windows x64, os: windows-latest }
+          - { name: alpine x64, os: ubuntu-latest, alpine: true }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: ${{ !matrix.alpine }}
+        with:
+          node-version: '26'
+      - name: Install and render
+        if: ${{ !matrix.alpine }}
+        run: node node/scripts/smoke.mjs "$VERSION"
+      - name: Install and render in Alpine
+        if: matrix.alpine
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work:ro" -w /work/node "$ALPINE_IMAGE" \
+            node scripts/smoke.mjs "$VERSION"

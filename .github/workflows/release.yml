@@ -49,6 +49,8 @@ jobs:
         shell: bash
         run: |
           grep -q "^version = \"$VERSION\"$" Cargo.toml || { echo "Cargo.toml is not at version $VERSION"; exit 1; }
+          # The Node.js package is released with the same version (.github/workflows/npm.yml).
+          test "$(node -p "require('./node/package.json').version")" = "$VERSION" || { echo "node/package.json is not at version $VERSION"; exit 1; }
       # With the components of rust-toolchain.toml, so that rustup does not add them during the
       # build (which fails on some runner images).
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
@@ -91,12 +93,14 @@ jobs:
       - name: Collect
         if: ${{ !matrix.freebsd }}
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           mkdir dist
-          if [[ "${{ matrix.target }}" == *windows* ]]; then
-            cp "target/${{ matrix.target }}/release/fagus.exe" "dist/fagus-${{ matrix.target }}.exe"
+          if [[ "$TARGET" == *windows* ]]; then
+            cp "target/$TARGET/release/fagus.exe" "dist/fagus-$TARGET.exe"
           else
-            cp "target/${{ matrix.target }}/release/fagus" "dist/fagus-${{ matrix.target }}"
+            cp "target/$TARGET/release/fagus" "dist/fagus-$TARGET"
           fi
       # The binaries that the runner can run render a document (FreeBSD's in its VM).
       - name: Run
@@ -155,6 +159,8 @@ jobs:
       - name: Check the version
         run: |
           grep -q "^version = \"$VERSION\"$" Cargo.toml || { echo "Cargo.toml is not at version $VERSION"; exit 1; }
+          # The Node.js package is released with the same version (.github/workflows/npm.yml).
+          test "$(node -p "require('./node/package.json').version")" = "$VERSION" || { echo "node/package.json is not at version $VERSION"; exit 1; }
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.99.1
