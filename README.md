@@ -6,6 +6,8 @@
   <a href="https://github.com/nforst/fagus/actions/workflows/ci.yml"><img src="https://github.com/nforst/fagus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://packagist.org/packages/nforst/fagus"><img src="https://img.shields.io/packagist/v/nforst/fagus" alt="Latest version on Packagist"></a>
   <a href="https://packagist.org/packages/nforst/fagus"><img src="https://img.shields.io/packagist/dependency-v/nforst/fagus/php" alt="PHP version"></a>
+  <a href="https://www.npmjs.com/package/fagus"><img src="https://img.shields.io/npm/v/fagus" alt="Latest version on npm"></a>
+  <a href="https://www.npmjs.com/package/fagus"><img src="https://img.shields.io/node/v/fagus" alt="Node.js version"></a>
   <a href="#license"><img src="https://img.shields.io/packagist/l/nforst/fagus" alt="Licence"></a>
 </p>
 
@@ -17,43 +19,57 @@
 
 HTML and CSS to PDF for PHP, Laravel and Node.js, without a browser.
 
+Fagus is an engine, written in Rust, that turns HTML and CSS into PDF the way Chrome prints them.
+It has official packages for PHP and Laravel (the Composer package `nforst/fagus`) and for
+Node.js (the npm package `fagus`), with the same API and the same binary; the engine also runs on
+its own as a [command line tool](#command-line-rust-c-and-other-languages), as a Rust crate and,
+experimentally, as a C library.
+
 > **Status:** stable since 1.0. It renders real invoices and reports (Quittio's invoice template,
 > Tailwind-style pages) like Chrome prints them, and the CSS coverage keeps growing. Only a major
 > release changes the API; [Stability](https://fagus.niklasforst.de/docs/stability) says what is
 > covered and how deprecations work. Design decisions are recorded in [docs/adr](https://fagus.niklasforst.de/docs/adr).
 
-```sh
+Install the package:
+
+```sh PHP
 composer require nforst/fagus
 ```
 
-```php
+```sh Node.js
+npm install fagus
+```
+
+and render a document:
+
+```php PHP
 use Fagus\Fagus;
 
 Fagus::html($html)->save('invoice.pdf');
 Fagus::html($html)->inline('invoice.pdf'); // or show it in the browser
 ```
 
-In Node.js:
+```php Laravel
+use Fagus\Laravel\Facades\Fagus;
 
-```sh
-npm install fagus
+return Fagus::view('invoices.show', ['invoice' => $invoice])->name('invoice.pdf'); // shown in the browser
 ```
 
-```js
+```js Node.js
 import { Fagus } from 'fagus';
 
 await Fagus.html(html).save('invoice.pdf');
 ```
 
-Fagus is a Composer package that turns HTML and CSS into PDF the way Chrome prints them. There is
-no Chrome, Puppeteer or Node to install, no Docker image and no system library: the rendering
-happens in a native engine written in Rust, which Composer downloads for your platform (checked
-against its SHA-256) and which PHP keeps running as a worker process between documents. The npm
-package `fagus` brings the same engine to Node.js, with the same API.
+There is no Chrome, Puppeteer or wkhtmltopdf to install, no Docker image and no system library:
+the rendering happens in the native engine, which the package keeps running as a worker process
+between documents. Composer downloads its binary for your platform from the GitHub release and
+checks it against the SHA-256 the package lists; npm installs it from a platform package of the
+registry, checked against your lockfile.
 
-- **Simple:** `composer require` is all it takes, on Linux (x64 and arm64, glibc or musl, so Alpine
-  too), macOS (Intel and Apple silicon), Windows x64 and FreeBSD x64. Every platform prints the
-  same PDF.
+- **Simple:** `composer require` or `npm install` is all it takes, on Linux (x64 and arm64, glibc
+  or musl, so Alpine too), macOS (Intel and Apple silicon), Windows x64 and FreeBSD x64. Every
+  platform prints the same PDF.
 - **Fast:** a one-page invoice in about 2.5 ms once the worker runs, ten pages in about 17 ms,
   measured from PHP on an Apple M2 Pro (tagged PDF). The first document of a process takes about
   9 ms. For one page that is 10 to 30 times faster than mPDF, Dompdf or a Chrome kept running,
@@ -65,38 +81,48 @@ package `fagus` brings the same engine to Node.js, with the same API.
 - **Safe:** no network access, no files outside the directory you allow, no scripts; the engine has
   no `unsafe` code of its own (the command line has one call of glibc's `malloc_trim`).
 
-Dompdf and mPDF stop at CSS 2 with some extensions, without flex or grid; Browsershot, Snappy and
-Gotenberg need a browser or a service. Fagus sits in between: a PHP package with the CSS of a
-browser. The [comparison](#compared-with-other-renderers) below shows speed and features side by
-side.
+Dompdf and mPDF stop at CSS 2 with some extensions, without flex or grid; Browsershot, Snappy,
+Puppeteer and Gotenberg need a browser or a service. Fagus sits in between: a package for PHP and
+Node.js with the CSS of a browser. The [comparison](#compared-with-other-renderers) below shows
+speed and features side by side.
 
 ## Installation
 
-PHP 8.3 or newer. Composer asks whether to trust the plugin of `nforst/fagus`: it installs the
-`fagus` binary of the package's release after every `composer install` and `composer update`.
-
-```sh
+```sh PHP
 composer require nforst/fagus
 ```
 
-In Laravel 13 the same package registers itself (facade `Fagus`, Blade views, responses, disks);
-publish the configuration if you want to change it:
+```sh Node.js
+npm install fagus
+```
+
+**PHP and Laravel.** PHP 8.3 or newer. The package contains a Composer plugin, which Composer
+asks you to trust once. After every `composer install` and `composer update`, the plugin
+downloads the `fagus` binary of the package's release for the platform Composer runs on, from the
+GitHub release, and installs it only if its SHA-256 matches the sum the package lists for that
+release. In Laravel 13 the same package registers itself (facade `Fagus`, Blade views, responses,
+disks); publish the configuration if you want to change it:
 
 ```sh
 php artisan vendor:publish --tag=fagus-config
 ```
 
-For Node.js 22.12 or newer, `npm install fagus` installs the package and, as an optional dependency,
-the binary for your platform from the npm registry, without an install script; the
-[Node.js API](https://fagus.niklasforst.de/docs/node) describes it.
+**Node.js.** Node.js 22.12 or newer (22 from 22.12 on, or 24 and later). The package is an ES
+module with its TypeScript declarations, and has no dependencies besides its binary. The binary
+comes in a package of its own for each platform, `@nforst/fagus-<platform>` (such as
+`@nforst/fagus-linux-x64-gnu`), which `fagus` lists as optional dependencies: npm installs the
+one that matches the machine's operating system, processor and C library, from the registry and
+checked against the lockfile, without an install script. Do not install with `--omit=optional`,
+which leaves it out.
 
+Both packages support the same platforms with the same binary.
 [Getting started](https://fagus.niklasforst.de/docs/getting-started) walks through the first PDF;
-[Deployment](https://fagus.niklasforst.de/docs/deployment) covers Docker, Alpine, servers without access to GitHub and
-binaries of your own.
+[Deployment](https://fagus.niklasforst.de/docs/deployment) covers Docker, Alpine, servers without
+access to GitHub or the npm registry, and binaries of your own.
 
 ## Usage
 
-```php
+```php PHP
 use Fagus\Conformance;
 use Fagus\Fagus;
 
@@ -114,9 +140,7 @@ $pdf->diagnostics();  // CSS that was ignored, resources that are missing, with 
 Fagus::html($html)->accessible()->save('letter.pdf'); // PDF/UA-1
 ```
 
-In Laravel, from a Blade view:
-
-```php
+```php Laravel
 use Fagus\Laravel\Facades\Fagus;
 
 return Fagus::view('invoices.show', ['invoice' => $invoice])->name('invoice.pdf'); // inline
@@ -124,15 +148,35 @@ Fagus::view('invoices.show', $data)->download('invoice.pdf');
 Fagus::view('invoices.show', $data)->pdfA('3b')->store('invoices/2026-0042.pdf', 's3');
 ```
 
+```js Node.js
+import { Fagus } from 'fagus';
+
+const pdf = await Fagus.html(html)
+  .baseDirectory('./resources/pdf')   // relative URLs and the files they may read
+  .resource('logo.png', logo)         // data the document refers to
+  .pdfA('3b')
+  .facturX(invoiceXml)                // ZUGFeRD / Factur-X
+  .render();
+
+await pdf.save('invoice.pdf');
+pdf.pages;
+pdf.diagnostics;  // CSS that was ignored, resources that are missing, with their position
+
+await Fagus.html(html).accessible().save('letter.pdf'); // PDF/UA-1
+```
+
 The page size, margins, headers and footers come from `@page` rules in the document, the PDF's
-title from `<title>` and its language from `<html lang>`, as in a browser. The packages describe
-everything else is in the [documentation](https://fagus.niklasforst.de/docs).
+title from `<title>` and its language from `<html lang>`, as in a browser. Everything else is in
+the [documentation](https://fagus.niklasforst.de/docs): the
+[PHP API](https://fagus.niklasforst.de/docs/php), [Laravel](https://fagus.niklasforst.de/docs/laravel)
+and the [Node.js API](https://fagus.niklasforst.de/docs/node).
 
 ## Compared with other renderers
 
 ### Speed
 
 Time per PDF of an invoice, the median of three runs in new processes on an Apple M2 Pro (macOS 27).
+Fagus is measured from PHP, through the Composer package and its worker.
 *First* is the first PDF of a process, as in a PHP-FPM request (for Fagus it includes starting the
 worker, for Chrome kept running it does not include starting the browser); every other column is a further PDF in the same process, as in a queue worker or Octane.
 The invoice uses only CSS 2.1 (tables, no flex or grid) so that every engine lays it out.
@@ -163,7 +207,7 @@ in [bench/README.md](bench/README.md#memory-and-cpu-time-memory).
 
 | | Fagus | Chrome (Browsershot, Gotenberg) | WeasyPrint | Dompdf | mPDF |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Installs with | Composer (downloads one binary) or npm | Node, Puppeteer and Chrome, or a service | Python and Pango | Composer | Composer |
+| Installs with | Composer (downloads one binary) or npm (one platform package) | Node, Puppeteer and Chrome, or a service | Python and Pango | Composer | Composer |
 | Licence | MIT or Apache-2.0 | MIT, BSD | BSD-3-Clause | LGPL-2.1 | GPL-2.0 |
 | Flexbox, grid | ✓ | ✓ | ✓² | – | – |
 | Headers and footers in `@page` margin boxes, "page 2 of 5" | ✓ | ✓ | ✓ | –³ | –³ |
@@ -183,8 +227,8 @@ in [bench/README.md](bench/README.md#memory-and-cpu-time-memory).
 supported. ³ mPDF has headers, footers, bookmarks and tables of contents through its own tags
 (`<htmlpageheader>`, `<bookmark>`, `<tocpagebreak>`), Dompdf page numbers through a PHP callback,
 not through CSS. ⁴ Fagus runs no scripts on purpose, so that a template cannot reach the network
-or the server; draw charts on the server instead, as inline SVG or images (with any PHP chart
-library).
+or the server; draw charts on the server instead, as inline SVG or images (with any chart
+library of PHP or Node.js).
 
 The CSS rows are checked by rendering the documents in
 [bench/compare/probes](bench/compare/probes) with every engine (`bench/compare/run.sh`); the other
@@ -233,17 +277,21 @@ Garamond sets no `fi` ligature in German).
 
 ## How it works
 
-The PHP package, like the npm package, starts the `fagus` binary with the first document and talks to it through pipes
-([worker protocol](https://fagus.niklasforst.de/docs/protocol)). The worker keeps running while the engine lives: under
-PHP-FPM it serves the documents of one request; in queue workers, under Octane (the Laravel
-integration warms the engine, see [Laravel](https://fagus.niklasforst.de/docs/laravel)) and in FrankenPHP's worker mode it serves every document. HTML, fonts and PDFs travel through the pipes as they are.
+The PHP and Node.js packages start the `fagus` binary with the first document and talk to it
+through pipes ([worker protocol](https://fagus.niklasforst.de/docs/protocol)). The worker keeps
+running while the engine lives: under PHP-FPM it serves the documents of one request; in queue
+workers, under Octane (the Laravel integration warms the engine, see
+[Laravel](https://fagus.niklasforst.de/docs/laravel)), in FrankenPHP's worker mode and in a
+Node.js process it serves every document. HTML, fonts and PDFs travel through the pipes as they
+are.
 
 The binary compresses the PDF on two threads of its own while it draws the pages, which makes large
 documents a few percent faster; `RAYON_NUM_THREADS` sets how many there are.
 
-## Without PHP
+## Command line, Rust, C and other languages
 
-The engine also works on its own, as a command line tool and as a Rust library:
+The engine also works without the packages: as a command line tool, as a Rust library, and as an
+experimental C library.
 
 ```sh
 fagus render invoice.html -o invoice.pdf --font-dir fonts --factur-x invoice.xml
@@ -256,10 +304,22 @@ let output = engine.render(&fagus::Document::html(html).base_directory("assets")
 std::fs::write("invoice.pdf", output.pdf)?;
 ```
 
-`engine.add_system_fonts()` and `engine.set_locale(...)` match the PHP options above. The Cargo
-feature `parallel` (on by default) brings the compression threads: built without it
-(`--no-default-features`), Fagus writes each document on one thread, and the Rust library
-compresses on rayon's global pool.
+`engine.add_system_fonts()` and `engine.set_locale(...)` match the `systemFonts` and `locale`
+options of the packages. The Cargo feature `parallel` (on by default) brings the compression
+threads: built without it (`--no-default-features`), Fagus writes each document on one thread,
+and the Rust library compresses on rayon's global pool. The
+[command line](https://fagus.niklasforst.de/docs/cli) and the
+[Rust library](https://fagus.niklasforst.de/docs/rust) have pages of their own.
+
+The [C library](https://fagus.niklasforst.de/docs/ffi) (`crates/fagus-ffi`) renders in the
+caller's process, for languages that call C through FFI. It is experimental: its functions may
+change in any release ([ADR 8](https://fagus.niklasforst.de/docs/adr/0008-c-library-experimental)).
+
+Clients for other languages, such as Go or Python, are community packages for now, released by
+their authors. They build on the [worker protocol](https://fagus.niklasforst.de/docs/protocol),
+which is stable for 1.x, and on the binaries of the releases; their names may contain "fagus" if
+the package says that it is not official and ships the licence files with the binary
+([ADR 10](https://fagus.niklasforst.de/docs/adr/0010-clients-for-other-languages)).
 
 ## Layout of the repository
 
@@ -267,7 +327,7 @@ compresses on rayon's global pool.
 |---|---|
 | `composer.json`, `php/fagus` | The Composer package `nforst/fagus` (`Fagus\\`) |
 | `php/laravel` | Its Laravel integration (`Fagus\\Laravel\\`) |
-| `node` | The npm package `fagus` |
+| `node` | The npm package `fagus` (TypeScript); `node/scripts` makes its platform packages `@nforst/fagus-<platform>` for a release |
 | `crates/fagus-dom` | Arena DOM, HTML parsing (html5ever) |
 | `crates/fagus-css` | CSS parsing (lightningcss), selector matching, rule index |
 | `crates/fagus-style` | Cascade and computed values |
@@ -277,6 +337,7 @@ compresses on rayon's global pool.
 | `crates/fagus-pdf` | PDF output (krilla) |
 | `crates/fagus` | Public Rust API |
 | `crates/fagus-cli` | The `fagus` binary |
+| `crates/fagus-ffi` | The experimental C library |
 | `crates/fagus-testkit` | Reference tests, image comparison, benchmarks |
 | `crates/fagus-invariants` | Checks of what holds for every layout, for the tests and the fuzzer |
 | `docs` | The [documentation](https://fagus.niklasforst.de/docs) |
@@ -288,7 +349,9 @@ compresses on rayon's global pool.
 | `tools` | Scripts for references and comparisons |
 
 The Composer package is this repository: `composer.json` is at the root, and the archives Composer
-downloads hold only the PHP code (see `.gitattributes`).
+downloads hold only the PHP code (see `.gitattributes`). The npm package is published from `node/`
+with the same version, after the GitHub release, and its platform packages hold the binaries of
+that release ([releasing](https://fagus.niklasforst.de/docs/releasing)).
 
 ## Development
 

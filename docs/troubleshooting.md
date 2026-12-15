@@ -484,13 +484,23 @@ Fagus stopped where it should not. This is a bug; please report it with the docu
 Every `Pdf` carries the diagnostics of its document: what Fagus ignored or could not load, with
 the position in the source.
 
-```php
+```php PHP
 $pdf = Fagus::html($html)->baseDirectory(__DIR__.'/assets')->render();
 
 foreach ($pdf->diagnostics() as $diagnostic) {
     echo $diagnostic, "\n";
 }
 ```
+
+```js Node.js
+const pdf = await Fagus.html(html).baseDirectory('./assets').render();
+
+for (const diagnostic of pdf.diagnostics) {
+  console.log(String(diagnostic));
+}
+```
+
+It prints, for example:
 
 ```text
 html:4: warning[resource.not-loaded]: stylesheet `css/missing.css` could not be loaded
@@ -592,8 +602,12 @@ files' paths), which may not be the one you expect. Name the family in your CSS
 (`body { font-family: "Source Serif 4" }`), or set the generic families on the engine
 ([fonts.md](fonts.md#set-the-generic-families)):
 
-```php
+```php PHP
 new Engine(fontDirectories: [...], serif: 'Source Serif 4', sansSerif: 'Inter');
+```
+
+```js Node.js
+new Engine({ fontDirectories: ['./resources/fonts'], serif: 'Source Serif 4', sansSerif: 'Inter' });
 ```
 
 In Laravel, set `families` in `config/fagus.php`.
@@ -692,6 +706,26 @@ Chrome print the same in Fagus; what changes is everything around them:
 With spatie/laravel-pdf, you can also keep the code as it is and switch to its `fagus` driver
 (see [laravel.md](laravel.md#use-fagus-with-spatielaravel-pdf)).
 
-For Snappy and wkhtmltopdf, [Coming from wkhtmltopdf](from-wkhtmltopdf.md) maps its flags to CSS and to the PHP API.
+For Snappy and wkhtmltopdf, [Coming from wkhtmltopdf](from-wkhtmltopdf.md) maps its flags to CSS
+and to the PHP and Node.js APIs.
 
-Remove Chrome, Node, Puppeteer or wkhtmltopdf from the servers once nothing else needs them.
+### Migrating from Puppeteer or Playwright
+
+In Node.js, Puppeteer and Playwright print a page of Chrome with `page.pdf()`. The npm package
+`fagus` renders the same HTML and CSS without a browser; the options of `page.pdf()` move into the
+document's CSS:
+
+| Puppeteer / Playwright | Fagus |
+|---|---|
+| `page.setContent(html)`, then `page.pdf({ path: 'x.pdf' })` | `await Fagus.html(html).save('x.pdf')` |
+| `page.pdf()` without `path`, for the data | `(await Fagus.html(html).render()).bytes` |
+| `format: 'A4'`, `landscape: true`, `margin: { top: '20mm', … }`, `preferCSSPageSize` | `@page { size: A4 landscape; margin: 20mm … }`: the CSS always decides |
+| `printBackground: true` | not needed: backgrounds always print |
+| `displayHeaderFooter` with `headerTemplate`, `footerTemplate`, `pageNumber` and `totalPages` | `@page` margin boxes with `counter(page)` and `counter(pages)`, or running elements |
+| `page.emulateMediaType('screen')` | not available: Fagus applies print styles; move rules out of `@media screen` |
+| `page.goto(url)`, `waitUntil: 'networkidle0'`, JavaScript | not available: render the HTML yourself; no network, no scripts |
+| Images and style sheets from the network | files through `baseDirectory()`, or `resource()` and `resolver()` ([node.md](node.md#resources-and-resolvers)) |
+| One browser with many pages | one `Engine` per worker process; several engines render side by side ([node.md](node.md#render-in-parallel)) |
+
+Remove Chrome, Puppeteer or wkhtmltopdf from the servers once nothing else needs them, and Node.js
+where only Browsershot needed it.

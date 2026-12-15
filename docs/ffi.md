@@ -8,8 +8,9 @@ documents in the caller's process, for languages that call C through FFI, instea
 
 **Experimental.** The library is not part of the [stable API](stability.md): its functions and
 options may change in any release, also a minor or a patch release, and `fagus_abi()` returns 0
-while that is so. The PHP package does not use it: for PHP, the package and its worker stay the
-supported way, and once the worker runs, it renders as fast as the library ([Speed](#speed)).
+while that is so. The PHP and Node.js packages do not use it: for them, the package and its worker
+stay the supported way, and once the worker runs, it renders as fast as the library
+([Speed](#speed)).
 Why the library is experimental, and what it leaves out, is in
 [ADR 8](adr/0008-c-library-experimental.md).
 
@@ -159,18 +160,18 @@ cannot:
 
 - **A crash ends only the worker.** A bug that ends the process (a stack overflow, running out
   of memory, a fault in a dependency's unsafe code) ends the PHP-FPM worker or your program
-  with the library, and the request with it; with the worker, PHP gets an `EngineException` and
-  the next document starts a new one. Panics are caught in both.
+  with the library, and the request with it; with the worker, PHP gets an `EngineException`
+  (Node.js an `EngineError`) and the next document starts a new one. Panics are caught in both.
 - **The [sandbox](cli.md#sandbox).** On Linux, the worker gives up the network, other programs
   and files it does not need. A library cannot do that to the process that loads it.
 - **Memory back after large documents.** The worker hands freed memory back to the system after
-  each document on Linux, and the PHP package replaces a worker that has grown (`maxMemory`).
+  each document on Linux, and the packages replace a worker that has grown (`maxMemory`).
   In-process, freed memory stays with your process's allocator until the process ends (for
   PHP-FPM, `pm.max_requests`).
 - **Limits of the process.** `--memory-limit` and `--cpu-limit` end a worker, not your process.
   The memory budget and the time limit of each document work in both.
-- **One binary, one version.** The PHP package checks that the worker speaks its protocol and
-  is of its release. The library is whatever file you load: compare `fagus_version()` with what
+- **One binary, one version.** The packages check that the worker speaks their protocol and is
+  of their release. The library is whatever file you load: compare `fagus_version()` with what
   you expect.
 
 The library starts the same threads as a worker, with the first document: one that renders (more

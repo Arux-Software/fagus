@@ -35,7 +35,7 @@ replaces the built-in faces.
 A font directory makes its fonts available to every document by their family names, as installed
 fonts are in a browser.
 
-```php
+```php PHP
 use Fagus\Engine;
 use Fagus\Fagus;
 
@@ -43,6 +43,16 @@ Fagus::useEngine(new Engine(
     fontDirectories: [__DIR__.'/resources/fonts'],
 ));
 ```
+
+```js Node.js
+import { Engine, Fagus } from 'fagus';
+
+Fagus.useEngine(new Engine({
+  fontDirectories: ['./resources/fonts'],
+}));
+```
+
+A document then names the family that a font file of the directory has:
 
 ```html
 <style>
@@ -77,20 +87,28 @@ Details:
   matching picks the right face.
 - The worker reads the directories when it starts. Fonts added to a directory later are seen by the
   next worker (after `close()`, a deploy, or a restart of the queue worker).
-- In PHP, every directory in `fontDirectories` must exist: before it starts the worker, the engine
-  throws an `EngineException` that names a missing one ("The font directory `…` does not exist.").
+- In PHP and Node.js, every directory in `fontDirectories` must exist: before it starts the
+  worker, the engine throws an `EngineException` (in Node.js, rejects with an `EngineError`) that
+  names a missing one ("The font directory `…` does not exist.").
   The Laravel integration skips directories of its `fonts` configuration that do not exist, since
   its default, `resources/fonts`, is optional.
 
 ## Add a font from memory
 
 `addFont()` adds a font from its bytes, for all later documents of the engine. It returns the number
-of faces in the file (a collection has several).
+of faces in the file (a collection has several); in Node.js, a promise of it.
 
-```php
+```php PHP
 use Fagus\Fagus;
 
 $faces = Fagus::engine()->addFont(file_get_contents(__DIR__.'/resources/fonts/HouseFont.otf'));
+```
+
+```js Node.js
+import { readFile } from 'node:fs/promises';
+import { Fagus } from 'fagus';
+
+const faces = await Fagus.engine().addFont(await readFile('./resources/fonts/HouseFont.otf'));
 ```
 
 In Laravel, use the facade's engine: `Fagus::engine()->addFont($bytes)`. The engine keeps the font
@@ -121,10 +139,18 @@ output that stays the same, download the font files and serve them locally.
 </style>
 ```
 
-```php
+The base directory holds the font files:
+
+```php PHP
 Fagus::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf')   // fonts/Brand-Regular.woff2 is read from here
     ->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html)
+  .baseDirectory('./resources/pdf')   // fonts/Brand-Regular.woff2 is read from here
+  .save('invoice.pdf');
 ```
 
 What works, as in Chrome:
@@ -178,7 +204,7 @@ document's content, or load the font from a font directory or with `addFont()` i
 The generic families `serif`, `sans-serif` and `monospace` have no fonts of their own in Fagus.
 Tell Fagus which families they stand for:
 
-```php
+```php PHP
 use Fagus\Engine;
 use Fagus\Fagus;
 
@@ -190,13 +216,24 @@ Fagus::useEngine(new Engine(
 ));
 ```
 
-```php
-// config/fagus.php (Laravel)
+```php Laravel
+// config/fagus.php
 'families' => [
     'sans-serif' => 'Inter',
     'serif' => 'Source Serif 4',
     'monospace' => 'JetBrains Mono',
 ],
+```
+
+```js Node.js
+import { Engine, Fagus } from 'fagus';
+
+Fagus.useEngine(new Engine({
+  fontDirectories: ['./resources/fonts'],
+  sansSerif: 'Inter',
+  serif: 'Source Serif 4',
+  monospace: 'JetBrains Mono',
+}));
 ```
 
 On the command line, `fagus render` and the worker take `--sans-serif`, `--serif` and `--monospace`.
@@ -228,14 +265,20 @@ every browser.
 
 With system fonts on, the fonts installed on the machine serve too, as in Chrome:
 
-```php
+```php PHP
 new Engine(systemFonts: true);
 ```
 
-```php
+```php Laravel
 // config/fagus.php, or FAGUS_SYSTEM_FONTS=true in .env
 'system_fonts' => true,
 ```
+
+```js Node.js
+new Engine({ systemFonts: true });
+```
+
+On the command line:
 
 ```sh
 fagus render page.html -o page.pdf --system-fonts
@@ -380,14 +423,20 @@ Chrome writes these in the language of its user interface. Fagus writes them as 
 language of the control instead: its `lang` (inherited, as from `<html lang="de">`), else the
 engine's `locale`, else American English.
 
-```php
+```php PHP
 new Engine(locale: 'de-DE');
 ```
 
-```php
+```php Laravel
 // config/fagus.php, or FAGUS_LOCALE=de-DE in .env
 'locale' => env('FAGUS_LOCALE'),
 ```
+
+```js Node.js
+new Engine({ locale: 'de-DE' });
+```
+
+On the command line:
 
 ```sh
 fagus render form.html -o form.pdf --locale de-DE
@@ -426,8 +475,12 @@ on Linux, macOS, Windows and FreeBSD, as long as the fonts and the document are 
 
 For byte-identical files, also fix the creation date:
 
-```php
+```php PHP
 Fagus::html($html)->created(new DateTimeImmutable('2026-11-02 12:00'))->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html).created(new Date('2026-11-02T12:00:00Z')).save('invoice.pdf');
 ```
 
 Commit your fonts with the application (for example in `resources/fonts`) rather than relying on

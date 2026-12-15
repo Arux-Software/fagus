@@ -49,6 +49,11 @@ In PHP and Laravel:
 
 [php.md](php.md) and [laravel.md](laravel.md) describe the methods.
 
+In Node.js, packages that run wkhtmltopdf (such as `wkhtmltopdf` on npm) give way to the npm
+package `fagus`: `await Fagus.html(html).save('invoice.pdf')` writes the file,
+`(await Fagus.html(html).render()).bytes` is the data, and the page options go into the template
+as below. [node.md](node.md) describes the API.
+
 ## Page size, orientation and margins
 
 | wkhtmltopdf | Fagus |
@@ -307,7 +312,8 @@ wkhtmltopdf moves to the server:
   `counter(pages)` (above).
 - **Charts** drawn by Chart.js or similar: draw them on the server as SVG and put the SVG into the
   template or hand it over with `resource()`. SVG stays vector graphics in the PDF.
-- **Values computed in the browser** (totals, dates, formatting): compute them in PHP or Blade.
+- **Values computed in the browser** (totals, dates, formatting): compute them on the server (in
+  PHP, Blade or JavaScript).
 - **Content loaded by scripts**: load it on the server before you render.
 
 ## Files, the network and fonts
@@ -318,7 +324,7 @@ wkhtmltopdf moves to the server:
 | `--disable-local-file-access` | the default without a base directory |
 | `--cookie`, `--custom-header`, `--username`, `--password`, `--proxy` | not available: Fagus loads nothing from the network. A `resolver()` of yours may, with the cookies and headers you choose ([resources.md](resources.md#answer-requests-with-resolver)) |
 | `--load-error-handling ignore` | the default: a missing resource is left out and reported as a diagnostic; `strict()` or `--strict` fails instead |
-| `--user-style-sheet print.css` | `stylesheet($css)` in PHP, or a `<link>` in the template |
+| `--user-style-sheet print.css` | `stylesheet()` in PHP or Node.js, or a `<link>` in the template |
 | `--encoding windows-1252` | not available: HTML and stylesheets are UTF-8. Convert other encodings first, such as with `mb_convert_encoding()` |
 
 Fonts that wkhtmltopdf found installed on the server are not used by default: load them with

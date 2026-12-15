@@ -356,24 +356,31 @@ time, as PHP sends them one after another.
 
 ### Restart workers
 
-A worker that has rendered a large document keeps much of the memory it needed: not in caches,
-but in the allocator, which holds freed memory for later rather than handing it back to the
-system. After a 100-page invoice, a worker on macOS keeps about 47 MB at rest, and more after many
-of them ([bench/README.md](https://github.com/nforst/fagus/blob/main/bench/README.md#memory-a-worker-keeps)).
-glibc's allocator on Linux keeps freed memory in its arenas too, but there the worker hands it
-back after each document (`malloc_trim`): after 100-page invoices it keeps about 20 MB instead
-of 60 to 125 MB. `FAGUS_MALLOC_TRIM=0` in the worker's environment turns that off; musl, as in
-Alpine, gives freed memory back by itself. On macOS, `MallocSpaceEfficient=1` or
-`MallocLargeCache=0` in the environment of the PHP process (which the worker inherits) keep a
-worker at 5 to 12 MB at rest after 21 large invoices instead of about 120 MB, but render them
-up to a fifth slower; the engine sets neither. In a queue worker or under Octane, where one worker
-lives for hours, the engine can replace it with a new one, which starts small:
+A worker that has rendered a large document keeps much of the memory it needed: not in caches, but
+in the allocator, which holds freed memory for later rather than handing it back to the system.
+After a 100-page invoice, a worker on macOS keeps about 47 MB at rest, and more after many of them
+([bench/README.md](https://github.com/nforst/fagus/blob/main/bench/README.md#memory-a-worker-keeps)).
+glibc's allocator on Linux keeps freed memory in its arenas too, but there the worker hands it back
+after each document (`malloc_trim`): after 100-page invoices it keeps about 20 MB instead of 60 to
+125 MB. `FAGUS_MALLOC_TRIM=0` in the worker's environment turns that off; musl, as in Alpine, gives
+freed memory back by itself. On macOS, `MallocSpaceEfficient=1` or `MallocLargeCache=0` in the
+environment of the PHP or Node.js process (which the worker inherits) keep a worker at 5 to 12 MB
+at rest after 21 large invoices instead of about 120 MB, but render them up to a fifth slower; the
+engine sets neither. In a queue worker, under Octane or in a Node.js server, where one worker lives
+for hours, the engine can replace it with a new one, which starts small:
 
-```php
+```php PHP
 new Engine(
     maxDocuments: 500,   // a new worker after 500 documents
     maxMemory: 256,      // or after a document that leaves the worker with more than 256 MB
 );
+```
+
+```js Node.js
+new Engine({
+  maxDocuments: 500,   // a new worker after 500 documents
+  maxMemory: 256,      // or after a document that leaves the worker with more than 256 MB
+});
 ```
 
 In Laravel, set `max_documents` and `max_memory` in `config/fagus.php`, or `FAGUS_MAX_DOCUMENTS`
@@ -414,8 +421,8 @@ RAYON_NUM_THREADS=1 php artisan queue:work
 ```
 
 More than two gain nothing. With many workers side by side on few cores, one thread each saves
-processor time. The worker inherits the environment of the PHP process that starts it; under
-PHP-FPM, set the variable in the pool (`env[RAYON_NUM_THREADS] = 1`).
+processor time. The worker inherits the environment of the PHP or Node.js process that starts it;
+under PHP-FPM, set the variable in the pool (`env[RAYON_NUM_THREADS] = 1`).
 
 ## Timeouts
 
@@ -426,8 +433,14 @@ that does not answer in time is stopped, and the engine throws:
 The fagus worker did not answer within 60 seconds and was stopped.
 ```
 
-```php
+For documents that take longer, raise it:
+
+```php PHP
 new Engine(timeout: 120.0);   // in Laravel: 'timeout' => 120 in config/fagus.php
+```
+
+```js Node.js
+new Engine({ timeout: 120 });
 ```
 
 The limit applies to each answer, not to the whole document: time spent in your resolver
@@ -436,7 +449,8 @@ signature callback gets the same limit, and one that does not come in time stops
 well ([node.md](node.md#limits)). PHP has no timeout on Windows; Node.js has. Inside
 the worker, each document has a time limit of its own, a tenth less than the timeout unless
 `timeLimit` says otherwise: a document that takes longer in all ends with a `RenderException`
-(`limit.time`), and the worker stays ([php.md](php.md#limits)). For requests, keep the timeout below the
+(`RenderError` in Node.js) with `limit.time`, and the worker stays ([php.md](php.md#limits),
+[node.md](node.md#limits)). For requests, keep the timeout below the
 limits of PHP-FPM (`request_terminate_timeout`) and of your web server, or render long documents
 in a queue.
 
@@ -486,10 +500,16 @@ The same document gives the same bytes when:
   built-in fonts, and not necessarily with `systemFonts: true`,
 - the binary is the same release.
 
-```php
+```php PHP
 $pdf = Fagus::html($html)
     ->created(new DateTimeImmutable('2026-11-02 12:00:00', new DateTimeZone('UTC')))
     ->render();
+```
+
+```js Node.js
+const pdf = await Fagus.html(html)
+  .created(new Date('2026-11-02T12:00:00Z'))
+  .render();
 ```
 
 Every platform prints the same PDF from the same input, so a PDF made on a Mac matches the one

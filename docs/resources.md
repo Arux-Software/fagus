@@ -11,14 +11,14 @@ For every URL in a document, Fagus tries these sources in this order and takes t
 the resource:
 
 1. **A `data:` URL**: the data in the URL itself, base64 or percent-encoded.
-2. **The resources handed over** with `resource($url, $data)`.
-3. **The resolver** set with `resolver()` or `resolveMany()`, a PHP callback.
+2. **The resources handed over** with `resource()`.
+3. **The resolver** set with `resolver()` or `resolveMany()`, a callback of yours.
 4. **A file inside the root directory**, if a base directory is set.
 
 If none has it, the resource is missing: the document renders without it and the PDF's
 diagnostics say so (`resource.not-loaded`).
 
-```php
+```php PHP
 $pdf = Fagus::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf')
     ->resource('logo.png', $tenant->logo)
@@ -26,14 +26,28 @@ $pdf = Fagus::html($html)
     ->render();
 ```
 
+```js Node.js
+const pdf = await Fagus.html(html)
+  .baseDirectory('./resources/pdf')
+  .resource('logo.png', tenant.logo)
+  .resolver((url) => media.find(url))
+  .render();
+```
+
 ## Read files from a base directory
 
 Without a base directory, Fagus reads no files at all. With one, relative URLs resolve against
 it, and only files inside it are read:
 
-```php
+```php PHP
 Fagus::html('<link rel="stylesheet" href="css/invoice.css"><img src="images/logo.png" alt="ACME">')
     ->baseDirectory(__DIR__.'/resources/pdf');
+// reads resources/pdf/css/invoice.css and resources/pdf/images/logo.png
+```
+
+```js Node.js
+Fagus.html('<link rel="stylesheet" href="css/invoice.css"><img src="images/logo.png" alt="ACME">')
+  .baseDirectory('./resources/pdf');
 // reads resources/pdf/css/invoice.css and resources/pdf/images/logo.png
 ```
 
@@ -43,7 +57,8 @@ resolver are looked up by the URL as written first and, for a URL with a fragmen
 (`icons.svg#check`), by the URL without it next; the file is loaded once for all its fragments.
 
 In Laravel the base directory is `public/` unless `base_directory` in `config/fagus.php` says
-otherwise.
+otherwise. In Node.js a relative directory is taken from the working directory of the process
+([node.md](node.md#basedirectorydirectory-string-document)).
 
 ## Allow a larger directory with `root()`
 
@@ -51,15 +66,23 @@ The root is the directory that files may come from. It is the base directory unl
 with `root()`, and it must contain the base directory. Use it when the document's URLs lead out of
 its own directory:
 
-```php
+```html
+<!-- resources/pdf/invoices/invoice.html -->
+<link rel="stylesheet" href="../shared/base.css">  <!-- resources/pdf/shared/base.css -->
+```
+
+Here the root is the parent of the base directory:
+
+```php PHP
 Fagus::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf/invoices')
     ->root(__DIR__.'/resources/pdf');
 ```
 
-```html
-<!-- resources/pdf/invoices/invoice.html -->
-<link rel="stylesheet" href="../shared/base.css">  <!-- resources/pdf/shared/base.css -->
+```js Node.js
+Fagus.html(html)
+  .baseDirectory('./resources/pdf/invoices')
+  .root('./resources/pdf');
 ```
 
 Anything that leads outside the root is refused: `..` past the root, absolute file paths
@@ -69,10 +92,16 @@ Anything that leads outside the root is refused: `..` past the root, absolute fi
 
 A URL that starts with `/` resolves against the root, as on a web server:
 
-```php
+```php PHP
 Fagus::html('<img src="/images/logo.png" alt="ACME">')
     ->baseDirectory(__DIR__.'/public/invoices')
     ->root(__DIR__.'/public');   // reads public/images/logo.png
+```
+
+```js Node.js
+Fagus.html('<img src="/images/logo.png" alt="ACME">')
+  .baseDirectory('./public/invoices')
+  .root('./public');   // reads public/images/logo.png
 ```
 
 Without `root()`, it resolves against the base directory. In Laravel, with the base directory at
@@ -80,13 +109,20 @@ Without `root()`, it resolves against the base directory. In Laravel, with the b
 
 ## Hand over data with `resource()`
 
-`resource($url, $data)` gives Fagus the data for a URL, so it does not have to be a file: a logo
-from the database, a chart drawn in PHP, a stylesheet built at runtime.
+`resource(url, data)` gives Fagus the data for a URL, so it does not have to be a file: a logo
+from the database, a chart drawn by your code, a stylesheet built at runtime. The data is a
+string or, in Node.js, also a `Uint8Array` (a `Buffer` is one).
 
-```php
+```php PHP
 Fagus::html('<img src="logo.png" alt="ACME"><img src="chart.svg" alt="Revenue by month">')
     ->resource('logo.png', $company->logo_png)
     ->resource('chart.svg', $chart->toSvg());
+```
+
+```js Node.js
+Fagus.html('<img src="logo.png" alt="ACME"><img src="chart.svg" alt="Revenue by month">')
+  .resource('logo.png', company.logoPng)
+  .resource('chart.svg', chart.toSvg());
 ```
 
 The URL must match the URL that Fagus asks for:
@@ -105,9 +141,9 @@ Resources handed over work without a base directory. They are also the only way,
 ## Answer requests with `resolver()`
 
 A resolver is a callback that gets each URL that was not handed over, as described above, and
-returns its data or `null`:
+returns its data or `null`; in Node.js it may return a promise of either:
 
-```php
+```php Laravel
 Fagus::html($html)
     ->baseDirectory(resource_path('pdf'))
     ->resolver(function (string $url): ?string {
@@ -117,6 +153,18 @@ Fagus::html($html)
 
         return Storage::disk('media')->get(substr($url, strlen('media://')));
     });
+```
+
+```js Node.js
+Fagus.html(html)
+  .baseDirectory('./resources/pdf')
+  .resolver(async (url) => {
+    if (!url.startsWith('media://')) {
+      return null;   // let Fagus look for a file
+    }
+
+    return media.get(url.slice('media://'.length));   // your storage, by key
+  });
 ```
 
 Fagus asks the resolver before it looks for a file; after `null`, it tries the file in the root.
@@ -142,10 +190,11 @@ your server (server-side request forgery): a document built from user input can 
 the answer ends up in a PDF the user reads. Fetch only what passes all of these:
 
 - **`https` only.** No `http`, `file`, `ftp`, `gopher` or anything else.
-- **A host from your list, compared exactly.** Parse the URL with `parse_url()`, lower the host,
-  and look it up with `in_array(…, true)`. No `str_contains()`, no `str_ends_with()`, no regular
-  expression: `cdn.example.com.evil.test` and `evil.test/cdn.example.com` pass those. Refuse URLs
-  with a user name or a port.
+- **A host from your list, compared exactly.** Parse the URL (`parse_url()` in PHP, `new URL()`
+  in Node.js), lower the host, and look it up as a whole (`in_array(…, true)`, a `Set`). No
+  `str_contains()`, `str_ends_with()` or `includes()`, no regular expression:
+  `cdn.example.com.evil.test` and `evil.test/cdn.example.com` pass those. Refuse URLs with a user
+  name or a port.
 - **No redirects.** An allowed host that redirects to `http://10.0.0.5/` leads the request where
   the list does not. Turn redirects off and take only a `200`.
 - **A timeout.** The render waits for the resolver.
@@ -155,9 +204,10 @@ The list holds the names of hosts you trust to serve images: your CDN, your stor
 address, `localhost` or an internal host never belongs on it, and neither does a host where users
 upload what they like under any path, unless you check the path too.
 
-In plain PHP, with the cURL extension:
+In plain PHP with the cURL extension, in Laravel with the HTTP client, and in Node.js with
+`fetch()`:
 
-```php
+```php PHP
 use Fagus\Fagus;
 
 /**
@@ -200,9 +250,7 @@ $pdf = Fagus::html($html)
     ->render();
 ```
 
-In Laravel, with the HTTP client:
-
-```php
+```php Laravel
 use Fagus\Laravel\Facades\Fagus;
 use Illuminate\Support\Facades\Http;
 
@@ -233,13 +281,55 @@ Fagus::view('catalog.show', $data)->resolver(function (string $url): ?string {
 });
 ```
 
+```js Node.js
+import { Fagus } from 'fagus';
+
+const HOSTS = new Set(['cdn.example.com', 'media.example.com']);
+const LIMIT = 5 * 1024 * 1024;
+
+/** The data at an https URL of one of the hosts, or null. */
+async function fetchAllowed(url) {
+  // URL lowers the host and drops the default port; null for a relative URL.
+  const parsed = URL.parse(url);
+  if (parsed === null || parsed.protocol !== 'https:' || !HOSTS.has(parsed.hostname)
+    || parsed.username !== '' || parsed.password !== '' || parsed.port !== '') {
+    return null;
+  }
+  try {
+    // A redirect comes back as a response of its own, which is no 200.
+    const response = await fetch(parsed, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
+    if (response.status !== 200 || response.body === null) {
+      return null;
+    }
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of response.body) {
+      length += chunk.byteLength;
+      if (length > LIMIT) {
+        return null;   // leaving the loop cancels the download
+      }
+      chunks.push(chunk);
+    }
+
+    return Buffer.concat(chunks);
+  } catch {
+    return null;   // a timeout, a host that cannot be reached
+  }
+}
+
+const pdf = await Fagus.html(html).resolver(fetchAllowed).render();
+```
+
 Everything the resolver refuses or fails to fetch is `null`: the image is left out, and the
 diagnostics name it as `resource.not-loaded`. An image that must not be missing is better caught
 with `strict()` in a test than by a resolver that throws.
 
-A resolver fetches one URL after the other, and the render waits for each. For a document with
-many remote images, fetch them before the render, as the next section shows, or answer many
-URLs at once with [`resolveMany()`](#answer-many-requests-at-once-with-resolvemany).
+In PHP, a resolver fetches one URL after the other, and the render waits for each. For a
+document with many remote images, fetch them before the render, as the next section shows, or
+answer many URLs at once with [`resolveMany()`](#answer-many-requests-at-once-with-resolvemany).
+In Node.js, the resolver is called for all the URLs the engine asks for together, without waiting
+for one answer before the next call, so the images of a document are fetched side by side
+([node.md](node.md#answer-requests-with-a-resolver)).
 
 ## Fetch remote images before the render
 
@@ -247,9 +337,10 @@ Where the application knows the URLs before it renders, such as the product imag
 it can fetch them all at once and hand them over with `resource()`. Fagus then asks for nothing,
 and fifty images take as long as the slowest one, not as long as all of them together.
 
-In Laravel, `Http::pool()` sends the requests concurrently:
+In Laravel, `Http::pool()` sends the requests concurrently; in Node.js, `Promise.all()` does, with
+the `fetchAllowed()` of the [resolver above](#remote-images-through-the-resolver-with-a-host-allowlist):
 
-```php
+```php Laravel
 use Fagus\Laravel\Facades\Fagus;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -282,6 +373,22 @@ foreach ($responses as $url => $response) {
 return $pdf->download('catalog.pdf');
 ```
 
+```js Node.js
+// The URLs as the template writes them, each once; fetchAllowed() refuses other hosts.
+const urls = [...new Set(products.map((product) => product.imageUrl))];
+const images = await Promise.all(urls.map(fetchAllowed));
+
+let catalog = Fagus.html(catalogHtml(products));
+for (const [index, url] of urls.entries()) {
+  const image = images[index];
+  if (image !== null && image !== undefined) {
+    catalog = catalog.resource(url, image);
+  }
+}
+
+const pdf = await catalog.render();
+```
+
 The same rules apply as for a resolver: the list of hosts, no redirects, a timeout. The key of
 `resource()` must be the URL exactly as the document writes it (see
 [above](#hand-over-data-with-resource)). An image that was not fetched is missing from the PDF
@@ -293,52 +400,12 @@ Where the URLs are not known before the render, as with a stylesheet that names 
 document someone else wrote, `resolveMany()` does the same from inside it. Fagus knows most of a
 document's resources before it uses them and asks for them together: the linked stylesheets,
 then the first font file of each `@font-face` rule, then the images. The callback gets the URLs,
-at most 64 in one call, fetches them concurrently and returns the data by URL:
+at most 64 in one call, fetches them concurrently and returns the data by URL. In plain PHP,
+`curl_multi` runs the transfers side by side; in Laravel, `Http::pool()` sends the requests
+concurrently; in Node.js, `Promise.all()` does, with the `fetchAllowed()` of the
+[resolver above](#remote-images-through-the-resolver-with-a-host-allowlist):
 
-```php
-use Fagus\Laravel\Facades\Fagus;
-use Illuminate\Http\Client\Pool;
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
-
-$hosts = ['cdn.example.com', 'media.example.com'];
-
-$allowed = function (string $url) use ($hosts): bool {
-    $parts = parse_url($url);
-
-    return is_array($parts)
-        && strtolower($parts['scheme'] ?? '') === 'https'
-        && in_array(strtolower($parts['host'] ?? ''), $hosts, true)
-        && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port']);
-};
-
-return Fagus::view('catalog.show', $data)
-    ->resolveMany(function (array $urls) use ($allowed): array {
-        $urls = array_values(array_filter($urls, $allowed));
-        $responses = Http::pool(fn (Pool $pool) => array_map(
-            fn (string $url) => $pool->as($url)->withoutRedirecting()->connectTimeout(3)->timeout(5)->get($url),
-            $urls,
-        ));
-        $found = [];
-        foreach ($responses as $url => $response) {
-            // A request that failed is an exception in the list, not a response.
-            if ($response instanceof Response && $response->status() === 200) {
-                $found[$url] = $response->body();
-            }
-        }
-
-        return $found;
-    })
-    ->download('catalog.pdf');
-```
-
-A URL the callback leaves out is not found: Fagus looks for a file inside the root next, so
-relative URLs and files keep working beside the remote images. The rules of the
-[allowlist](#remote-images-through-the-resolver-with-a-host-allowlist) apply here as there.
-
-In plain PHP, `curl_multi` runs the transfers side by side:
-
-```php
+```php PHP
 use Fagus\Fagus;
 
 /**
@@ -409,6 +476,57 @@ $pdf = Fagus::html($html)
     ->render();
 ```
 
+```php Laravel
+use Fagus\Laravel\Facades\Fagus;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
+$hosts = ['cdn.example.com', 'media.example.com'];
+
+$allowed = function (string $url) use ($hosts): bool {
+    $parts = parse_url($url);
+
+    return is_array($parts)
+        && strtolower($parts['scheme'] ?? '') === 'https'
+        && in_array(strtolower($parts['host'] ?? ''), $hosts, true)
+        && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port']);
+};
+
+return Fagus::view('catalog.show', $data)
+    ->resolveMany(function (array $urls) use ($allowed): array {
+        $urls = array_values(array_filter($urls, $allowed));
+        $responses = Http::pool(fn (Pool $pool) => array_map(
+            fn (string $url) => $pool->as($url)->withoutRedirecting()->connectTimeout(3)->timeout(5)->get($url),
+            $urls,
+        ));
+        $found = [];
+        foreach ($responses as $url => $response) {
+            // A request that failed is an exception in the list, not a response.
+            if ($response instanceof Response && $response->status() === 200) {
+                $found[$url] = $response->body();
+            }
+        }
+
+        return $found;
+    })
+    ->download('catalog.pdf');
+```
+
+```js Node.js
+const pdf = await Fagus.html(html)
+  .resolveMany(async (urls) => {
+    const data = await Promise.all(urls.map(fetchAllowed));
+
+    return new Map(urls.map((url, index) => [url, data[index]]));
+  })
+  .render();
+```
+
+A URL the callback leaves out is not found: Fagus looks for a file inside the root next, so
+relative URLs and files keep working beside the remote images. The rules of the
+[allowlist](#remote-images-through-the-resolver-with-a-host-allowlist) apply here as there.
+
 What to know about the calls:
 
 - Each URL comes once in a render, in the order a `resolver()` would get them. The PDF does not
@@ -416,11 +534,11 @@ What to know about the calls:
 - Resources that only show while others are read come one at a time, as a list of one URL: the
   stylesheets of `@import` rules, a later source of a font whose first could not be loaded, the
   sprites and images of inline SVG, and the documents of `<iframe>`s.
-- The answers of one call are in PHP's memory together and travel to the engine in one message
-  of at most 1 GiB. Sixty-four product photos are no concern; scans of 20 MB each are better
-  handed over as files in the base directory.
+- The answers of one call are in the memory of your process together and travel to the engine in
+  one message of at most 1 GiB. Sixty-four product photos are no concern; scans of 20 MB each are
+  better handed over as files in the base directory.
 - `resolver()` and `resolveMany()` replace each other; the one called last is asked.
-- Fagus and the package still fetch nothing themselves: no HTTP client comes with them, and the
+- Fagus and the packages still fetch nothing themselves: no HTTP client comes with them, and the
   rules stay yours ([ADR 9](adr/0009-resources-in-batches.md)).
 
 ## Keep what a resolver fetched with `cache()`
@@ -461,6 +579,9 @@ Fagus::html($html)->resolver($fetch)->cache($cache, ttl: 86400);
 - The package needs `psr/simple-cache` for it (`composer require psr/simple-cache`), which
   Laravel and Symfony's cache bring along.
 
+The Node.js package has no `cache()`: a resolver that keeps what it found, shown in
+[node.md](node.md#keep-what-a-resolver-fetched), does the same.
+
 A cache that holds images makes a PDF depend on what was fetched earlier. For PDFs that must be
 the same every time, such as invoices, keep the files in the base directory instead.
 
@@ -473,10 +594,14 @@ the same every time, such as invoices, keep the files in the base directory inst
 <link rel="stylesheet" href="data:text/css,p%20%7B%20color%3A%20navy%20%7D">
 ```
 
-In PHP:
+To make one from the data of an image:
 
-```php
+```php PHP
 $src = 'data:image/png;base64,'.base64_encode($png);
+```
+
+```js Node.js
+const src = `data:image/png;base64,${Buffer.from(png).toString('base64')}`;
 ```
 
 A document of a frame that comes from a `data:` URL loads nothing else.
@@ -537,7 +662,7 @@ Stylesheets come from `<style>` elements, `<link rel="stylesheet" href="…">`, 
   and `layer()` of its rule, up to eight levels deep. One that cannot be loaded is reported as
   "stylesheet `…` could not be imported".
 - Relative URLs in a linked or imported stylesheet resolve against the stylesheet's URL.
-- `stylesheet($css)` adds CSS from PHP after the document's stylesheets. Its relative URLs
+- `stylesheet()` adds CSS from your code after the document's stylesheets. Its relative URLs
   resolve against the base directory.
 
 ## Fonts
@@ -582,9 +707,10 @@ diagnostics report the stylesheet as `resource.not-loaded`. A resolver can fetch
 
 The resolver answers both kinds of URL, for the hosts you allow, with a timeout, and keeps what it
 fetched: Fagus asks again for every document. [`cache()`](#keep-what-a-resolver-fetched-with-cache)
-keeps it for you in a PSR-16 cache; the callbacks below keep it themselves.
+keeps it for you in a PSR-16 cache; the callbacks below keep it themselves, in files in plain PHP
+and in Node.js, in the cache in Laravel:
 
-```php
+```php PHP
 use Fagus\Fagus;
 
 $hosts = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -615,9 +741,7 @@ $pdf = Fagus::html($html)
     ->render();
 ```
 
-In Laravel, with the HTTP client and the cache:
-
-```php
+```php Laravel
 use Fagus\Laravel\Facades\Fagus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -634,6 +758,43 @@ Fagus::view('invoices.show', $data)->resolver(function (string $url): ?string {
         report: false,
     ));
 });
+```
+
+```js Node.js
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { Fagus } from 'fagus';
+
+const HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
+const CACHE = './storage/web-fonts';
+
+const pdf = await Fagus.html(html)
+  .resolver(async (url) => {
+    const parsed = URL.parse(url);
+    if (parsed === null || parsed.protocol !== 'https:' || !HOSTS.has(parsed.hostname)) {
+      return null;
+    }
+    const file = `${CACHE}/${createHash('sha256').update(url).digest('hex')}`;
+    try {
+      return await readFile(file);
+    } catch {
+      // not fetched yet
+    }
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) {
+        return null;
+      }
+      const data = new Uint8Array(await response.arrayBuffer());
+      await mkdir(CACHE, { recursive: true });
+      await writeFile(file, data);
+
+      return data;
+    } catch {
+      return null;
+    }
+  })
+  .render();
 ```
 
 Google Fonts chooses the format of the files by the `User-Agent` of the request: WOFF2 in pieces by
@@ -680,9 +841,9 @@ Links (`<a href="https://…">`) are different: they become links in the PDF and
 
 ## Diagnostics for missing resources
 
-Every resource that is missing shows in `$pdf->diagnostics()`:
+Every resource that is missing shows in the diagnostics of the PDF:
 
-```php
+```php PHP
 $pdf = Fagus::html($html)->baseDirectory(__DIR__.'/assets')->render();
 
 foreach ($pdf->diagnostics() as $diagnostic) {
@@ -690,14 +851,25 @@ foreach ($pdf->diagnostics() as $diagnostic) {
 }
 ```
 
+```js Node.js
+const pdf = await Fagus.html(html).baseDirectory('./assets').render();
+
+for (const diagnostic of pdf.diagnostics) {
+  console.log(String(diagnostic));
+}
+```
+
+Each line names the source and position, the severity, the code and the message:
+
 ```text
 html:4: warning[resource.not-loaded]: stylesheet `css/missing.css` could not be loaded
 resources: warning[resource.not-loaded]: image `https://example.com/a.png` could not be loaded
 resources: warning[resource.not-loaded]: image `../outside/x.png` could not be loaded
 ```
 
-With `strict()`, any diagnostic makes `render()` throw a `RenderException` instead, which helps
-to catch missing files in tests. Long `data:` URLs are cut short in the messages.
+With `strict()`, any diagnostic makes `render()` throw a `RenderException` instead (in Node.js,
+reject with a `RenderError`), which helps to catch missing files in tests. Long `data:` URLs are
+cut short in the messages.
 
 ## Laravel: assets and Vite
 

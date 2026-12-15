@@ -5,7 +5,7 @@ bookmarks, fill-in forms, tagged and accessible PDF, PDF/A, attachments, electro
 passwords, digital signatures and the compression of images, and how to merge finished PDFs into
 one. How the pages look is up to the HTML and CSS (see
 [css.md](css.md) and [paged-media.md](paged-media.md)); the methods of the document builder are
-described in [php.md](php.md).
+described in [php.md](php.md) and [node.md](node.md).
 
 Every PDF Fagus writes is a PDF 1.7 file (PDF 1.4 for PDF/A-1b, PDF 2.0 for PDF/A-4) with:
 
@@ -17,7 +17,7 @@ Every PDF Fagus writes is a PDF 1.7 file (PDF 1.4 for PDF/A-1b, PDF 2.0 for PDF/
   ([extensions.md](extensions.md#layers-that-show-on-screen-or-in-print));
 - compressed streams and object streams (not in PDF/A-1b, which PDF 1.4 lacks them for).
 
-```php
+```php PHP
 use Fagus\Conformance;
 use Fagus\Fagus;
 use Fagus\Signature;
@@ -32,6 +32,19 @@ $pdf = Fagus::html($html)
     ->render();
 ```
 
+```js Node.js
+import { Fagus, Signature } from 'fagus';
+
+const pdf = await Fagus.html(html)
+  .pdfA('3b')                                  // PDF/A
+  .accessible()                                // PDF/UA-1
+  .attach('timesheet.csv', csv, { mime: 'text/csv', description: 'Timesheet' })  // attachments
+  .facturX(invoiceXml)                         // ZUGFeRD / Factur-X
+  .sign(Signature.fromPkcs12('signing.p12', password))  // digital signature
+  .created(new Date('2026-11-01T09:00:00+01:00'))  // reproducible output
+  .render();
+```
+
 ## Set the title, language and other metadata
 
 Fagus takes the metadata from the document, as a browser does. There is no method to set it
@@ -40,7 +53,7 @@ separately: write it into the HTML.
 | PDF field | Comes from |
 |---|---|
 | Title | `<title>`, its white space collapsed |
-| Language (`Lang`) | `<html lang>`, else the engine's `locale` (see [php.md](php.md)) |
+| Language (`Lang`) | `<html lang>`, else the engine's `locale` (see [php.md](php.md), [node.md](node.md#options)) |
 | Author | `<meta name="author" content="…">` |
 | Subject | `<meta name="description" content="…">` |
 | Keywords | `<meta name="keywords" content="…">`, split at commas |
@@ -120,7 +133,7 @@ A PDF can say how a viewer shows it when it opens: what stands beside the pages,
 are laid out, how large they are, and on which page it starts. HTML and CSS have no way to say
 this, so it is an option of the document:
 
-```php
+```php PHP
 use Fagus\PageLayout;
 use Fagus\PageMode;
 use Fagus\Zoom;
@@ -133,6 +146,17 @@ Fagus::html($html)->facturX($xml)->initialView(PageMode::Attachments);
 
 // Slides: full screen, one whole page at a time.
 Fagus::html($html)->initialView(PageMode::FullScreen, PageLayout::SinglePage, Zoom::FitPage);
+```
+
+```js Node.js
+// A manual: the outline beside the pages, scrolling in one column, as wide as the window.
+Fagus.html(html).initialView({ pageMode: 'outlines', pageLayout: 'one-column', zoom: 'fit-width' });
+
+// An invoice with its XML: the list of attachments open.
+Fagus.html(html).facturX(xml).initialView({ pageMode: 'attachments' });
+
+// Slides: full screen, one whole page at a time.
+Fagus.html(html).initialView({ pageMode: 'full-screen', pageLayout: 'single-page', zoom: 'fit-page' });
 ```
 
 | Setting | Values | In the PDF |
@@ -166,8 +190,10 @@ With standards and other options:
   first page.
 - Encrypted and signed PDFs take the view like any other.
 
-The option is `initialView()` in [PHP](php.md#initialviewpagemode-pagemode--null-pagelayout-pagelayout--null-zoomfloatnull-zoom--null-int-page--null-bool-fitwindow--false-bool-centerwindow--false-document)
-and [Laravel](laravel.md#document-methods), `--page-mode`, `--page-layout`, `--zoom` and
+The option is `initialView()` in [PHP](php.md#initialviewpagemode-pagemode--null-pagelayout-pagelayout--null-zoomfloatnull-zoom--null-int-page--null-bool-fitwindow--false-bool-centerwindow--false-document),
+[Laravel](laravel.md#document-methods) and [Node.js](node.md#initialviewoptions-initialviewoptions-document)
+(with an object of options: `pageMode`, `pageLayout`, `zoom`, `page`, `fitWindow`,
+`centerWindow`), `--page-mode`, `--page-layout`, `--zoom` and
 `--open-page` on the [command line](cli.md#render-an-html-file), `Document::initial_view` in
 [Rust](rust.md#documents) and `view` in the [worker protocol](protocol.md).
 
@@ -177,8 +203,12 @@ Chrome prints form controls as they look, and so does Fagus by default. With `fo
 controls become the fields of an interactive form, which a reader fills in in a PDF viewer (an
 AcroForm), and the PDF looks the same as without it:
 
-```php
+```php PHP
 Fagus::html($html)->forms()->save('application.pdf');
+```
+
+```js Node.js
+await Fagus.html(html).forms().save('application.pdf');
 ```
 
 On the command line, the flag is `--forms`; in Rust, `Document::forms(true)`.
@@ -331,8 +361,12 @@ What Fagus marks as artifacts, content a reader skips:
 A PDF without tags is somewhat smaller and faster to write, which shows with documents that have
 many table cells. Turn tagging off with `tagged(false)`:
 
-```php
+```php PHP
 Fagus::html($html)->tagged(false)->save('report.pdf');
+```
+
+```js Node.js
+await Fagus.html(html).tagged(false).save('report.pdf');
 ```
 
 In Laravel, the configuration key `tagged` sets the default for all documents. On the command
@@ -353,7 +387,7 @@ document itself:
 - headings that start at `<h1>` and skip no level on the way down (an `<h3>` may follow an
   `<h1>` only after an `<h2>`).
 
-```php
+```php PHP
 use Fagus\Exception\RenderException;
 use Fagus\Fagus;
 
@@ -367,8 +401,25 @@ try {
 }
 ```
 
-A document that does not meet the standard is refused: rendering fails with a `RenderException`
-whose message lists every problem, separated by semicolons. The messages are:
+```js Node.js
+import { Fagus, RenderError } from 'fagus';
+
+try {
+  const pdf = await Fagus.html(html).accessible().render();
+} catch (error) {
+  if (!(error instanceof RenderError)) {
+    throw error;
+  }
+  // the document does not meet PDF/UA-1: the document has no language (add `lang` to
+  // <html>); the image `logo.png` in line 12 has no alternative text (add `alt`, empty if it
+  // is decoration)
+  console.error(error.message);
+}
+```
+
+A document that does not meet the standard is refused: rendering fails with a `RenderException` (in
+Node.js a `RenderError`) whose message lists every problem, separated by semicolons. The messages
+are:
 
 | Problem | Message |
 |---|---|
@@ -397,8 +448,12 @@ same exception:
 
 `accessible()` works together with PDF/A and with electronic invoices:
 
-```php
+```php PHP
 Fagus::html($html)->pdfA(Conformance::PdfA3a)->accessible()->facturX($xml)->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html).pdfA('3a').accessible().facturX(xml).save('invoice.pdf');
 ```
 
 ## Write PDF/A
@@ -406,7 +461,7 @@ Fagus::html($html)->pdfA(Conformance::PdfA3a)->accessible()->facturX($xml)->save
 PDF/A (ISO 19005) is the standard for archiving. Fagus writes PDF/A-1b, PDF/A-2 and PDF/A-3 in
 their levels b, u and a, and PDF/A-4 with its levels e and f:
 
-| Level | `Conformance` | Name | Requires |
+| Level | `Conformance` (PHP) | Name (PHP, Node.js) | Requires |
 |---|---|---|---|
 | PDF/A-1b | `PdfA1b` | `'1b'` | PDF 1.4, no transparency, fonts embedded, colors defined |
 | PDF/A-2b | `PdfA2b` | `'2b'` | a reliable appearance: fonts embedded, colors defined |
@@ -419,7 +474,7 @@ their levels b, u and a, and PDF/A-4 with its levels e and f:
 | PDF/A-4e | `PdfA4e` | `'4e'` | 4, for engineering documents (allows 3D content, which Fagus does not write) |
 | PDF/A-4f | `PdfA4f` | `'4f'` | 4, and allows attachments of any type |
 
-```php
+```php PHP
 use Fagus\Conformance;
 use Fagus\Fagus;
 
@@ -428,8 +483,14 @@ Fagus::html($html)->pdfA('3a')->save('archive.pdf');  // the name, in any case
 Fagus::html($html)->pdfA()->save('archive.pdf');      // PDF/A-3b
 ```
 
-A name that is not a level throws a `Fagus\Exception\InvalidArgumentException` that lists the
-levels. On the command line, the flag is `--pdfa 3b`.
+```js Node.js
+await Fagus.html(html).pdfA('2b').save('archive.pdf');
+await Fagus.html(html).pdfA('3a').save('archive.pdf');  // the name
+await Fagus.html(html).pdfA().save('archive.pdf');      // PDF/A-3b
+```
+
+A name that is not a level throws a `Fagus\Exception\InvalidArgumentException` (in Node.js an
+`InvalidArgumentError`) that lists the levels. On the command line, the flag is `--pdfa 3b`.
 
 Which level to choose: PDF/A-2b or PDF/A-3b where an archive only asks for PDF/A, PDF/A-3 for
 attachments and invoices, PDF/A-1b only for an archive that accepts nothing newer, and PDF/A-4
@@ -526,7 +587,7 @@ icon fonts) are refused, since they have no meaning as text.
 
 `attach()` adds a file to the PDF, which PDF viewers list in their attachments panel:
 
-```php
+```php PHP
 use Fagus\Fagus;
 use Fagus\Relationship;
 
@@ -534,6 +595,13 @@ Fagus::html($html)
     ->pdfA('3b')
     ->attach('timesheet.csv', $csv, 'text/csv', Relationship::Supplement, 'Stundenzettel')
     ->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html)
+  .pdfA('3b')
+  .attach('timesheet.csv', csv, { mime: 'text/csv', relationship: 'supplement', description: 'Stundenzettel' })
+  .save('invoice.pdf');
 ```
 
 | Argument | Default | Meaning |
@@ -544,13 +612,18 @@ Fagus::html($html)
 | `$relationship` | `Relationship::Unspecified` | How the file relates to the document |
 | `$description` | `null` | A description viewers show; the file name if `null` |
 
+In Node.js, `mime`, `relationship` and `description` are options of an object after the data,
+and the relationship is a string, such as `'supplement'`
+([node.md](node.md#attachname-string-content-string--uint8array-options-attachoptions-document)).
+
 The relationship (PDF 2.0 `AFRelationship`, required by PDF/A-3) is one of `Source` (the file
 the document was made from), `Data` (data the document shows), `Alternative` (another form of the
-same content), `Supplement` (additional information) or `Unspecified`. The file's modification
+same content), `Supplement` (additional information) or `Unspecified`; in Node.js `'source'`,
+`'data'`, `'alternative'`, `'supplement'` or `'unspecified'`. The file's modification
 date is the document's creation date.
 
 PDF/A-3 and PDF/UA require a description for every attached file. Without `$description`, the
-file name describes it, in PHP, in Laravel and on the command line alike.
+file name describes it, in PHP, Laravel, Node.js and on the command line alike.
 PDF/A-3 also requires a MIME type of the form `type/subtype`; ``the attached file `notes` has no
 valid MIME type (like `text/csv`), which PDF/A-3 requires`` names a file without one.
 
@@ -564,8 +637,12 @@ ZUGFeRD 2 and Factur-X are the same standard for hybrid invoices: a PDF/A-3 file
 with the invoice as XML (UN/CEFACT Cross Industry Invoice) attached for machines. `facturX()`
 makes such a file from your HTML and the XML your application writes:
 
-```php
+```php PHP
 Fagus::html($html)->facturX($invoiceXml)->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html).facturX(invoiceXml).save('invoice.pdf');
 ```
 
 Fagus then:
@@ -587,23 +664,27 @@ Fagus then:
 
 The profile is read from the XML, from the `ID` in its `GuidelineSpecifiedDocumentContextParameter`:
 
-| `InvoiceProfile` | `ConformanceLevel` | Guideline ID |
-|---|---|---|
-| `Minimum` | `MINIMUM` | ends in `minimum` |
-| `BasicWl` | `BASIC WL` | ends in `basicwl` |
-| `Basic` | `BASIC` | ends in `basic` |
-| `En16931` | `EN 16931` | starts with `urn:cen.eu:en16931:2017` |
-| `Extended` | `EXTENDED` | ends in `extended` |
-| `XRechnung` | `XRECHNUNG` | contains `xrechnung` |
+| `InvoiceProfile` (PHP) | Node.js | `ConformanceLevel` | Guideline ID |
+|---|---|---|---|
+| `Minimum` | `'minimum'` | `MINIMUM` | ends in `minimum` |
+| `BasicWl` | `'basicwl'` | `BASIC WL` | ends in `basicwl` |
+| `Basic` | `'basic'` | `BASIC` | ends in `basic` |
+| `En16931` | `'en16931'` | `EN 16931` | starts with `urn:cen.eu:en16931:2017` |
+| `Extended` | `'extended'` | `EXTENDED` | ends in `extended` |
+| `XRechnung` | `'xrechnung'` | `XRECHNUNG` | contains `xrechnung` |
 
 An XML that declares none is treated as EN 16931, with the warning `invoice.profile-unknown`. You
 can name the profile yourself; if the XML declares another one, the warning
 `invoice.profile-mismatch` says so:
 
-```php
+```php PHP
 use Fagus\InvoiceProfile;
 
 Fagus::html($html)->facturX($xml, InvoiceProfile::XRechnung)->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html).facturX(xml, { profile: 'xrechnung' }).save('invoice.pdf');
 ```
 
 ### The version and the description
@@ -611,17 +692,24 @@ Fagus::html($html)->facturX($xml, InvoiceProfile::XRechnung)->save('invoice.pdf'
 `version` sets the `Version` of the XMP metadata and `description` the description of the
 attached XML:
 
-```php
+```php PHP
 Fagus::html($html)
     ->facturX($xml, InvoiceProfile::XRechnung, version: '3.0', description: 'XRechnung Invoice')
     ->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html)
+  .facturX(xml, { profile: 'xrechnung', version: '3.0', description: 'XRechnung Invoice' })
+  .save('invoice.pdf');
 ```
 
 For the XRechnung profile, the Factur-X specification (1.07.2, which is ZUGFeRD 2.3.2, section
 7.7) describes `Version` as the major and minor version of the invoice data specification, that is
 of XRechnung. Fagus does not derive it from the XML: it writes `1.0` unless you give a version.
 
-An empty version or description is refused: `facturX()` throws an `InvalidArgumentException`. One
+An empty version or description is refused: `facturX()` throws an `InvalidArgumentException`
+(in Node.js an `InvalidArgumentError`). One
 with control characters fails at rendering ("the document does not meet Factur-X: the invoice
 description contains control characters"). On the command line the options are
 `--factur-x-version` and `--factur-x-description`, in Rust `factur_x_version()` and
@@ -776,9 +864,9 @@ is [tests/corpus/invoice/factur-x.xml](../tests/corpus/invoice/factur-x.xml), an
 
 </details>
 
-`render.php`:
+`render.php` or `render.mjs`:
 
-```php
+```php PHP
 <?php
 
 require 'vendor/autoload.php';
@@ -797,11 +885,27 @@ foreach ($pdf->diagnostics() as $diagnostic) {
 }
 ```
 
+```js Node.js
+import { readFile } from 'node:fs/promises';
+import { Fagus } from 'fagus';
+
+const pdf = await Fagus.html(await readFile(`${import.meta.dirname}/invoice.html`))
+  .facturX(await readFile(`${import.meta.dirname}/invoice.xml`))
+  .created(new Date('2026-11-01T09:00:00+01:00'))
+  .render();
+
+await pdf.save(`${import.meta.dirname}/invoice.pdf`);
+
+for (const diagnostic of pdf.diagnostics) {
+  console.log(String(diagnostic));
+}
+```
+
 The result is a one-page PDF/A-3b file of about 23 KB with `factur-x.xml` attached and the
 profile EN 16931 in its metadata. For an invoice that is also accessible, ask for PDF/A-3a and
 PDF/UA-1; the HTML above meets both:
 
-```php
+```php PHP
 use Fagus\Conformance;
 
 Fagus::html($html)
@@ -809,6 +913,14 @@ Fagus::html($html)
     ->accessible()
     ->facturX($xml)
     ->save('invoice.pdf');
+```
+
+```js Node.js
+await Fagus.html(html)
+  .pdfA('3a')
+  .accessible()
+  .facturX(xml)
+  .save('invoice.pdf');
 ```
 
 In Laravel, the same methods follow the view:
@@ -866,7 +978,7 @@ It uses `target/release/fagus`, or the binary in `FAGUS`. With veraPDF 1.30.3 an
 `encrypt()` encrypts the PDF with AES-256, as PDF 2.0 defines it (the standard security handler,
 revision 6). It takes a user password, an owner password and permissions:
 
-```php
+```php PHP
 use Fagus\Fagus;
 use Fagus\Permission;
 
@@ -879,18 +991,29 @@ Fagus::html($html)
     ->save('salary.pdf');
 ```
 
+```js Node.js
+await Fagus.html(html)
+  .encrypt({
+    userPassword: 'open sesame',
+    ownerPassword: 'change me',
+    permissions: ['print', 'copy'],
+  })
+  .save('salary.pdf');
+```
+
 - The **user password** is needed to open the PDF. Without one, the PDF opens without a password,
   but with only the permissions given.
 - The **owner password** opens the PDF too, and lifts the restrictions of the permissions. Without
   one, Fagus uses a random password that nobody knows, so the restrictions stay. Giving both the
   same password lifts the restrictions for everyone who can open the file.
 - The **permissions** say what a reader with the user password (or with none, if there is none)
-  may do. Without the argument, everything is allowed; with an empty list, nothing beyond reading.
+  may do. Without them, everything is allowed; with an empty list, nothing beyond reading.
 
 At least one of the passwords is needed. `encrypt(ownerPassword: 'change me', permissions: [])`
-makes a PDF that opens for everyone but cannot be printed, copied from or changed.
+(in Node.js `encrypt({ ownerPassword: 'change me', permissions: [] })`) makes a PDF that opens
+for everyone but cannot be printed, copied from or changed.
 
-| Permission | Allows |
+| Permission (PHP, Node.js) | Allows |
 |---|---|
 | `Permission::Print` (`print`) | Printing, in full quality |
 | `Permission::PrintLowQuality` (`print-low-quality`) | Printing, only as a low-resolution image |
@@ -961,7 +1084,7 @@ data to check it without the network, or B-LTA with an archive timestamp after t
 invisible unless you place it (see [Visible signatures](#visible-signatures)): PDF viewers show
 it in their signature panel.
 
-```php
+```php PHP
 use Fagus\Fagus;
 use Fagus\Signature;
 
@@ -973,6 +1096,17 @@ Fagus::html($html)
     ->save('invoice.pdf');
 ```
 
+```js Node.js
+import { Fagus, Signature } from 'fagus';
+
+await Fagus.html(html)
+  .pdfA('3b')
+  .sign(Signature.fromPkcs12('/run/secrets/signing.p12', password)
+    .reason('Rechnung')
+    .location('Berlin'))
+  .save('invoice.pdf');
+```
+
 The key comes from a PKCS#12 file (`.p12` or `.pfx`, as certificate authorities issue them and
 OpenSSL, Java and Windows export them), RSA or ECDSA on the curve P-256. The file's other
 certificates, those of the chain up to the root, go into the signature too, so that readers can
@@ -980,8 +1114,9 @@ check it without looking them up. A reader trusts the signature when it trusts t
 the Adobe Approved Trust List (AATL) or the EU Trusted Lists for viewers such as Acrobat, or your
 own certificate authority inside a company.
 
-`Signature::fromPkcs12Data($data, $password)` takes the file's bytes instead of a path, for keys
-that come from a secrets manager or a database rather than from a file.
+`Signature::fromPkcs12Data($data, $password)` (`Signature.fromPkcs12Data(data, password)` in
+Node.js, with a `Uint8Array`) takes the file's bytes instead of a path, for keys that come from a
+secrets manager or a database rather than from a file.
 
 | Method | Meaning |
 |---|---|
@@ -995,6 +1130,9 @@ that come from a secrets manager or a database rather than from a file.
 | `visibleOn(string $id)`, `visibleAt(int $page, float $x, float $y, float $width, float $height)` | Shows the signature on a page, see [Visible signatures](#visible-signatures) |
 | `revocation(callable $revocation)` | Adds the validation data (B-LT), see [Long-term signatures](#long-term-signatures-pades-b-lt-and-b-lta) |
 | `archiveTimestamp()` | Adds an archive timestamp after the validation data (B-LTA) |
+
+The methods have the same names in Node.js; `time()` takes a `Date` there, and `visibleAt()` an
+object, `{ page, x, y, width, height }` ([node.md](node.md#sign-the-pdf)).
 
 What the signature contains:
 
@@ -1033,11 +1171,17 @@ A certification signature (DocMDP) is the author's signature: besides who signed
 later changes the document allows. Viewers such as Acrobat show it as *certified* and report the
 certification as broken when a change goes beyond what it allows.
 
-```php
+```php PHP
 use Fagus\Certification;
 use Fagus\Signature;
 
 $signature = Signature::fromPkcs12($path, $password)->certify(Certification::FillForms);
+```
+
+```js Node.js
+import { Signature } from 'fagus';
+
+const signature = Signature.fromPkcs12(path, password).certify('fill-forms');
 ```
 
 | `Certification` | Allows |
@@ -1060,7 +1204,7 @@ of the document, found by its `id`; what the element's content paints (its text,
 boxes inside it) becomes the field's appearance, while the element's own background and border
 stay on the page:
 
-```php
+```php PHP
 $html = <<<'HTML'
     <div id="signature" style="width: 7cm; border: 1px solid #999; padding: 4px">
         <strong>Digitally signed</strong><br>Rechnungsstelle, Berlin<br>2026-11-19
@@ -1072,7 +1216,19 @@ Fagus::html($html)
     ->save('invoice.pdf');
 ```
 
-`visibleAt(page: 1, x: 340, y: 700, width: 200, height: 60)` places the field in an area of a
+```js Node.js
+const html = `
+  <div id="signature" style="width: 7cm; border: 1px solid #999; padding: 4px">
+    <strong>Digitally signed</strong><br>Rechnungsstelle, Berlin<br>2026-11-19
+  </div>`;
+
+await Fagus.html(html)
+  .sign(Signature.fromPkcs12(path, password).visibleOn('signature'))
+  .save('invoice.pdf');
+```
+
+`visibleAt(page: 1, x: 340, y: 700, width: 200, height: 60)` (in Node.js
+`visibleAt({ page: 1, x: 340, y: 700, width: 200, height: 60 })`) places the field in an area of a
 page instead, in points from the top left corner of the page (as
 [`reportLayout()`](php.md#find-where-elements-landed) reports the boxes of elements),
 where it shows what the page has there. The field is called `Signature1` (or with the first
@@ -1097,10 +1253,10 @@ incremental update after the signature. Level B-LTA adds a document timestamp af
 proves when the validation data was there and can be renewed before its algorithms grow weak.
 
 Fagus does not go to the network: `revocation()` takes a callback that gets a
-`Fagus\RevocationRequest` for each certificate of the signature and of its timestamp but the
+`RevocationRequest` for each certificate of the signature and of its timestamp but the
 roots, and returns what the certificate's OCSP responder or CRL distribution point answered:
 
-```php
+```php Laravel
 use Fagus\RevocationRequest;
 use Fagus\Signature;
 use Illuminate\Support\Facades\Http;
@@ -1122,6 +1278,40 @@ $signature = Signature::fromPkcs12($path, $password)
         return [];
     })
     ->archiveTimestamp();
+```
+
+```js Node.js
+import { Signature } from 'fagus';
+
+/** The body of a POST to `url`, or of a GET without `body`; throws unless the answer is a 2xx. */
+async function fetchBytes(url, body, type) {
+  const response = await fetch(url, body === undefined
+    ? { signal: AbortSignal.timeout(10_000) }
+    : { method: 'POST', headers: { 'Content-Type': type }, body, signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) {
+    throw new Error(`${url} answered ${response.status}.`);
+  }
+
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+const signature = Signature.fromPkcs12(path, password)
+  .timestamp((digest) => fetchBytes('https://freetsa.org/tsr', Signature.timestampRequest(digest), 'application/timestamp-query'))
+  .revocation(async (request) => {
+    for (const url of request.ocspUrls) {
+      try {
+        return [await fetchBytes(url, request.ocspRequest, 'application/ocsp-request')];
+      } catch {
+        // the next responder, or the CRL
+      }
+    }
+    for (const url of request.crlUrls) {
+      return [await fetchBytes(url)];
+    }
+
+    return [];
+  })
+  .archiveTimestamp();
 ```
 
 | `RevocationRequest` | |
@@ -1158,7 +1348,7 @@ Azure Key Vault, Google Cloud KMS) sign through a callback. Fagus computes the S
 what is signed (the signed attributes of the signature), the callback signs it and returns the
 signature; you give the certificates:
 
-```php
+```php PHP
 use Fagus\Signature;
 
 $signature = Signature::withSigner(
@@ -1167,20 +1357,31 @@ $signature = Signature::withSigner(
 );
 ```
 
-`$certificates` are the signer's certificate first, then those of its chain, each PEM or DER. The
+```js Node.js
+import { readFileSync } from 'node:fs';
+import { Signature } from 'fagus';
+
+const signature = Signature.withSigner(
+  [readFileSync('signer.pem'), readFileSync('intermediate.pem')],
+  (digest, algorithm) => kms.signDigest(keyId, digest),
+);
+```
+
+The certificates are the signer's certificate first, then those of its chain, each PEM or DER. The
 callback gets the 32 bytes of the digest and the algorithm, which follows from the certificate:
-`Signature::RSA_SHA256` (`'RSA-SHA256'`) or `Signature::ECDSA_P256_SHA256`
-(`'ECDSA-P256-SHA256'`). It returns the signature of the digest as it is, without hashing it
-again: for RSA the PKCS#1 v1.5 signature, for ECDSA the DER-encoded signature or the 64 bytes of
-r and s. Key management services call this signing a digest (AWS KMS: `MessageType` `DIGEST`).
-Fagus checks the signature against the certificate and fails with ``the signer's RSA-SHA256
-signature does not match the certificate`` if it does not fit, for example because the digest was
-hashed once more.
+`Signature::RSA_SHA256` (`'RSA-SHA256'`) or `Signature::ECDSA_P256_SHA256` (`'ECDSA-P256-SHA256'`).
+It returns the signature of the digest as it is, without hashing it again: for RSA the PKCS#1 v1.5
+signature, for ECDSA the DER-encoded signature or the 64 bytes of r and s. Key management services
+call this signing a digest (AWS KMS: `MessageType` `DIGEST`). Fagus checks the signature against
+the certificate and fails with ``the signer's RSA-SHA256 signature does not match the certificate``
+if it does not fit, for example because the digest was hashed once more. In Node.js the callback
+may return a promise; [node.md](node.md#sign-with-a-key-outside-the-process) shows one with AWS
+KMS.
 
-With an RSA key in a PEM file, PHP's OpenSSL extension signs a digest like this (the prefix is
-the `DigestInfo` of SHA-256, which PKCS#1 v1.5 signs):
+With an RSA key in a PEM file, PHP's OpenSSL extension and Node.js's `privateEncrypt()` sign a
+digest like this (the prefix is the `DigestInfo` of SHA-256, which PKCS#1 v1.5 signs):
 
-```php
+```php PHP
 $key = openssl_pkey_get_private(file_get_contents('signer.key'));
 $signer = function (string $digest) use ($key): string {
     openssl_private_encrypt(hex2bin('3031300d060960864801650304020105000420').$digest, $signature, $key);
@@ -1189,15 +1390,37 @@ $signer = function (string $digest) use ($key): string {
 };
 ```
 
+```js Node.js
+import { constants, createPrivateKey, privateEncrypt } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const key = createPrivateKey(readFileSync('signer.key'));
+const signer = (digest) => privateEncrypt(
+  { key, padding: constants.RSA_PKCS1_PADDING },
+  Buffer.concat([Buffer.from('3031300d060960864801650304020105000420', 'hex'), digest]),
+);
+```
+
 ### Timestamps (PAdES B-T)
 
 A timestamp from a time-stamping authority (TSA) proves that the signature existed at that time,
 which keeps it valid after the signer's certificate has expired. Fagus does not go to the
 network, so a callback asks the authority: it gets the SHA-256 digest of the signature and
 returns the authority's answer (RFC 3161), the timestamp token or the whole response.
-`Signature::timestampRequest()` makes the request to send:
+`Signature::timestampRequest()` makes the request to send. With Guzzle in plain PHP, the HTTP
+client of Laravel, or `fetch()` in Node.js:
 
-```php
+```php PHP
+$client = new GuzzleHttp\Client();
+$signature = Signature::fromPkcs12($path, $password)->timestamp(
+    fn (string $digest): string => (string) $client->post('https://freetsa.org/tsr', [
+        'headers' => ['Content-Type' => 'application/timestamp-query'],
+        'body' => Signature::timestampRequest($digest),
+    ])->getBody(),
+);
+```
+
+```php Laravel
 use Fagus\Signature;
 use Illuminate\Support\Facades\Http;
 
@@ -1209,16 +1432,22 @@ $signature = Signature::fromPkcs12($path, $password)->timestamp(
 );
 ```
 
-With Guzzle:
+```js Node.js
+import { Signature } from 'fagus';
 
-```php
-$client = new GuzzleHttp\Client();
-$signature = Signature::fromPkcs12($path, $password)->timestamp(
-    fn (string $digest): string => (string) $client->post('https://freetsa.org/tsr', [
-        'headers' => ['Content-Type' => 'application/timestamp-query'],
-        'body' => Signature::timestampRequest($digest),
-    ])->getBody(),
-);
+const signature = Signature.fromPkcs12(path, password).timestamp(async (digest) => {
+  const response = await fetch('https://freetsa.org/tsr', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/timestamp-query' },
+    body: Signature.timestampRequest(digest),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error(`The time-stamping authority answered ${response.status}.`);
+  }
+
+  return new Uint8Array(await response.arrayBuffer());
+});
 ```
 
 FreeTSA is a free public authority, good for trying it out; qualified timestamps (eIDAS) come
@@ -1229,13 +1458,13 @@ room for it, so the callbacks may be called twice for one document.
 
 ### Sign a finished PDF
 
-`Fagus::sign()` signs a PDF that is finished already, made by Fagus earlier or by any other
-program: an invoice stored when it was issued and signed later, once the key is at hand, or a PDF
-from another system that must leave signed. The PDF is signed as it is, as an incremental update:
-its bytes stay the start of the signed file, so a hash or an archive copy of it still matches what
-the signature covers.
+`Fagus::sign()` (`Fagus.sign()` in Node.js) signs a PDF that is finished already, made by Fagus
+earlier or by any other program: an invoice stored when it was issued and signed later, once the
+key is at hand, or a PDF from another system that must leave signed. The PDF is signed as it is, as
+an incremental update: its bytes stay the start of the signed file, so a hash or an archive copy of
+it still matches what the signature covers.
 
-```php
+```php PHP
 use Fagus\Fagus;
 use Fagus\Signature;
 
@@ -1243,6 +1472,15 @@ $signature = Signature::fromPkcs12('/run/secrets/signing.p12', $password)->reaso
 
 Fagus::sign($storedPdf, $signature)->save('invoice-signed.pdf');       // PDF bytes or a Pdf
 Fagus::signFile('storage/invoice.pdf', $signature)->save('signed.pdf'); // a file, read now
+```
+
+```js Node.js
+import { Fagus, Signature } from 'fagus';
+
+const signature = Signature.fromPkcs12('/run/secrets/signing.p12', password).reason('Rechnung');
+
+await Fagus.sign(storedPdf, signature).save('invoice-signed.pdf');       // PDF bytes or a Pdf
+await Fagus.signFile('storage/invoice.pdf', signature).save('signed.pdf'); // a file, read now
 ```
 
 Everything of [Sign the PDF](#sign-the-pdf) applies: PAdES B-B to B-LTA, a key in a PKCS#12 file
@@ -1255,12 +1493,12 @@ differs:
   as PDF/UA requires of form fields (ISO 14289-1, 7.18): a `Form` element at the end of the
   document's structure holds it, and readers that do not see it get the description
   "Signature".
-- **A visible signature shows in an area of a page.** `visibleAt($page, $x, $y, $width, $height)`
-  places it in points from the top left corner of the page as it shows, whatever the page's
-  rotation or `/UserUnit`. `visibleOn()` needs the HTML of a document to find the element in, so
-  a finished PDF refuses it. A signature without either is invisible. Either way it is a new
-  field, `Signature1` (or with the first number that no field of the form has): an empty
-  signature field the PDF has already is left as it is.
+- **A visible signature shows in an area of a page.** `visibleAt()` places it in points from the
+  top left corner of the page as it shows, whatever the page's rotation or `/UserUnit`.
+  `visibleOn()` needs the HTML of a document to find the element in, so a finished PDF refuses it.
+  A signature without either is invisible. Either way it is a new field, `Signature1` (or with the
+  first number that no field of the form has): an empty signature field the PDF has already is left
+  as it is.
 - **A PDF signed already gets another signature** beside the ones it has, which stay valid, as for
   an invoice the issuer signed and an approver signs again. A PDF certified to allow no changes
   (`Certification::NoChanges`) is refused, as is one that a signature locks against changes
@@ -1269,7 +1507,7 @@ differs:
   first signature. A certification or a lock that cannot be read refuses the PDF too, rather than
   break it.
 - **An encrypted PDF needs one of its passwords**, the user or the owner password:
-  `->password($password)`, unless it opens without one (its user password is empty). The signed
+  `password()`, unless it opens without one (its user password is empty). The signed
   PDF keeps its encryption and its permissions. A signature
   adds a form field, which the permissions of the PDF may forbid (they must allow changing it
   and adding annotations, bits 4 and 6 of `/P`): then only the owner password signs it. Only PDFs
@@ -1280,7 +1518,7 @@ The same size and time limits apply as to a merge: the PDF, and what its streams
 against the memory budget, and the time limit is checked as the PDF is read. Cross-reference
 tables and streams and object streams are read, compressed with Flate with or without a
 predictor; the page tree is walked, page by page. A PDF that cannot be signed throws a
-`RenderException` that says why:
+`RenderException` (in Node.js, rejects with a `RenderError`) that says why:
 
 | Message | Why |
 |---|---|
@@ -1301,7 +1539,8 @@ predictor; the page tree is walked, page by page. A PDF that cannot be signed th
 
 Signing a finished PDF needs a binary of 1.4.0 or later; on the command line it is `fagus sign`
 ([cli.md](cli.md#sign-a-pdf-file)), in Rust `fagus::sign` ([rust.md](rust.md#sign-a-finished-pdf)),
-and in Laravel `Fagus::sign()` returns a `PendingSign` ([laravel.md](laravel.md#sign-a-finished-pdf)).
+in Laravel `Fagus::sign()` returns a `PendingSign` ([laravel.md](laravel.md#sign-a-finished-pdf)),
+and in Node.js it is `Fagus.sign()` and `Fagus.signFile()` ([node.md](node.md#sign)).
 
 ### On the command line and in Rust
 
@@ -1329,12 +1568,12 @@ validation data in the file alone.
 
 ## Merge PDFs
 
-`Fagus::merge()` puts the pages of finished PDFs one after another into a new PDF: the invoices of
-a batch for printing, the letters of a dunning run, an invoice with its terms. The PDFs can come
-from Fagus or from any other program. The fagus binary merges them in the worker, as it renders,
-so no other library is needed.
+`Fagus::merge()` (`Fagus.merge()` in Node.js) puts the pages of finished PDFs one after another
+into a new PDF: the invoices of a batch for printing, the letters of a dunning run, an invoice with
+its terms. The PDFs can come from Fagus or from any other program. The fagus binary merges them in
+the worker, as it renders, so no other library is needed.
 
-```php
+```php PHP
 use Fagus\Fagus;
 
 // Every page of each PDF: rendered Pdf objects or the bytes of PDF files.
@@ -1345,6 +1584,19 @@ Fagus::merge()
     ->addFile('storage/terms.pdf', pages: '1-2')     // a file, read now
     ->title('Invoice 2026-0042')
     ->save('invoice-with-terms.pdf');
+```
+
+```js Node.js
+import { Fagus } from 'fagus';
+
+// Every page of each PDF: rendered Pdf objects or the bytes of PDF files.
+await Fagus.merge([invoice1, invoice2, invoice3]).save('batch.pdf');
+
+await Fagus.merge()
+  .add(invoice)                                  // a Pdf from render(), or PDF bytes
+  .addFile('storage/terms.pdf', '1-2')           // a file, read now
+  .title('Invoice 2026-0042')
+  .save('invoice-with-terms.pdf');
 ```
 
 `add()` takes the data of a PDF, never a path, and `addFile()` a path, so that a file name is never
@@ -1363,22 +1615,31 @@ and in the order given:
 A page may be taken more than once, and the same PDF may be added more than once, such as the same
 terms after each invoice: it is sent to the worker and read once. `title()`, `author()`,
 `language()` and `created()` set the metadata of the merged PDF; nothing is taken from the PDFs
-merged. The result is a `Pdf`, as from `render()`, with `bytes()`, `pages()`, `save()`,
-`inline()` and `download()`. In Laravel, `Fagus::merge()` also takes `PendingPdf`s and returns a
-`PendingMerge` with responses and storage ([laravel.md](laravel.md#merge-pdfs)); on the command
-line, `fagus merge` merges files ([cli.md](cli.md#merge-pdf-files)).
+merged. The result is a `Pdf`, as from `render()`, with `bytes()`, `pages()`, `save()`, `inline()`
+and `download()` (in Node.js `bytes`, `pages` and `save()`). In Laravel, `Fagus::merge()` also
+takes `PendingPdf`s and returns a `PendingMerge` with responses and storage
+([laravel.md](laravel.md#merge-pdfs)); on the command line, `fagus merge` merges files
+([cli.md](cli.md#merge-pdf-files)).
 
 ### Keep the links and the tags
 
 A merge leaves out the links and the tags of the PDFs unless it is asked to keep them (since
 1.3.0):
 
-```php
+```php PHP
 Fagus::merge([$letter, $report, $terms])
     ->keepLinks()   // the links of the pages
     ->keepTags()    // the tags: the merged PDF of PDF/UA-1 files is PDF/UA-1
     ->title('Letters 2026-11')
     ->save('letters.pdf');
+```
+
+```js Node.js
+await Fagus.merge([letter, report, terms])
+  .keepLinks()   // the links of the pages
+  .keepTags()    // the tags: the merged PDF of PDF/UA-1 files is PDF/UA-1
+  .title('Letters 2026-11')
+  .save('letters.pdf');
 ```
 
 `keepLinks()` keeps the link annotations of the pages, where they were on the page, with their
@@ -1405,7 +1666,8 @@ keep their text.
 
 If every PDF is PDF/UA-1 ([Make an accessible PDF](#make-an-accessible-pdf-pdfua-1)), the merged
 PDF of `keepTags()` is PDF/UA-1 as well and says so. PDF/UA-1 then needs a `title()`, and a
-`language()` unless the PDFs share one; without them, the merge throws a `RenderException`.
+`language()` unless the PDFs share one; without them, the merge throws a `RenderException` (in
+Node.js a `RenderError`).
 It also throws one where the tags of a page it takes cannot be kept whole, rather than declare
 PDF/UA-1 for a PDF that is not: marked content without an element that keeps it (in a form
 XObject, under an element without a type, deeper than 256 levels), a kept link without a tag,
@@ -1458,8 +1720,8 @@ redact them.
 
 ### When a PDF cannot be merged
 
-`render()` throws a `RenderException` that names the PDF by its index among those added, from 0,
-and says why:
+`render()` throws a `RenderException` (in Node.js, rejects with a `RenderError`) that names the
+PDF by its index among those added, from 0, and says why:
 
 | Message | Why |
 |---|---|
@@ -1470,7 +1732,8 @@ and says why:
 | `the document does not meet PDF/UA-1: the tags of page 3 of the merged PDF could not all be kept` | `keepTags()` of PDF/UA-1 files whose tags cannot be kept whole; also `… a link on page 3 of the merged PDF has no tag` and `… the PDF/UA-1 files have no tags on the pages the merge takes` |
 
 A merge without PDFs, and `pages` that are no page numbers, throw an `InvalidArgumentException`
-before anything is sent. The [memory budget and time limit](php.md#limits) of the engine apply:
+(`InvalidArgumentError`) before anything is sent. The memory budget and time limit of the engine
+([PHP](php.md#limits), [Node.js](node.md#limits)) apply:
 the PDFs, and the content of their pages decoded, count against the budget.
 
 Without `created()`, a merged PDF has no creation date, and the same PDFs give the same bytes on
@@ -1481,13 +1744,20 @@ every platform.
 A PDF contains its creation date, by default the current time, so two renderings of the same
 document differ. With a fixed date, the same input gives a byte-identical file:
 
-```php
+```php PHP
 Fagus::html($html)
     ->created(new DateTimeImmutable('2026-11-01 09:00', new DateTimeZone('Europe/Berlin')))
     ->save('invoice.pdf');
 ```
 
-`created()` takes any `DateTimeInterface`; the PHP package converts it to UTC. On the command line,
+```js Node.js
+await Fagus.html(html)
+  .created(new Date('2026-11-01T09:00:00+01:00'))
+  .save('invoice.pdf');
+```
+
+`created()` takes any `DateTimeInterface` in PHP and a `Date` in Node.js; both packages convert
+it to UTC. On the command line,
 `--created` takes a date in UTC (`2026-11-01T08:00:00Z`) or with an offset
 (`2026-11-01T09:00:00+01:00`), which is converted to UTC (see [cli.md](cli.md)). The PDF holds the
 date in UTC.
@@ -1527,8 +1797,12 @@ for logos, charts and screenshots, but a photo then takes many times the room of
 WebP photo of 18 KB (480 × 320 pixels) becomes 200 KB in the PDF. `imageQuality()` writes such images as JPEGs,
 which PDF stores as they are:
 
-```php
+```php PHP
 Fagus::html($html)->imageQuality(80)->save('catalog.pdf');
+```
+
+```js Node.js
+await Fagus.html(html).imageQuality(80).save('catalog.pdf');
 ```
 
 The quality goes from 1 (the smallest file) to 100 (the best picture); 80 is a good value for

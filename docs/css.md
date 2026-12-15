@@ -16,7 +16,7 @@ A declaration that Fagus cannot use is dropped and reported as a diagnostic with
 the stylesheet, like the console of a browser. Declarations in `style` attributes are reported too,
 with the line of the element in the HTML, once for each different attribute:
 
-```php
+```php PHP
 use Fagus\Fagus;
 
 $pdf = Fagus::html($html)->render();
@@ -28,7 +28,20 @@ foreach ($pdf->diagnostics() as $diagnostic) {
 }
 ```
 
-`->strict()` turns these warnings into a `RenderException`, which is useful in tests. The codes you
+```js Node.js
+import { Fagus } from 'fagus';
+
+const pdf = await Fagus.html(html).render();
+
+for (const diagnostic of pdf.diagnostics) {
+  console.log(String(diagnostic));
+  // <style> 1:12:3: warning[css.unknown-property]: unknown property `paint-order`; the declaration is ignored
+  // html:40: warning[css.unknown-property]: `style` attribute of <p>: unknown property `colr`; the declaration is ignored
+}
+```
+
+`strict()` turns these warnings into a `RenderException` (in Node.js a `RenderError`), which is
+useful in tests. The codes you
 will see for CSS:
 
 | Code | Meaning |
@@ -53,7 +66,7 @@ this page.
 - `@import`, also with media queries, `supports()` conditions and `layer()`, up to eight levels
   deep. A stylesheet that cannot be loaded is reported.
 - Relative URLs in a linked or imported stylesheet resolve against that stylesheet, as in browsers.
-- Stylesheets passed with `->stylesheet($css)` in PHP apply after the document's own styles.
+- Stylesheets passed with `stylesheet()` in PHP or Node.js apply after the document's own styles.
 
 Stylesheets, fonts and images come only from the places a document may read: `data:` URLs,
 resources handed over with `->resource()`, the `->resolver()` callback, and files inside the base

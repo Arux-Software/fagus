@@ -1,8 +1,9 @@
 # Command line
 
 The `fagus` binary renders HTML files to PDF on the command line, and merges PDF files. It is the
-same binary the PHP package runs as its worker, so it renders exactly as the PHP package does. Use it to try a
-template, in shell scripts and build jobs, or from languages other than PHP.
+same binary the PHP and Node.js packages run as their worker, so it renders exactly as they do. Use
+it to try a template, in shell scripts and build jobs, or from languages without an official
+package.
 
 ```sh
 fagus render invoice.html -o invoice.pdf
@@ -85,8 +86,8 @@ file as HTML.
 | `--cpu-limit <SECONDS>` | none | End the process after this many seconds of processor time (Linux only) |
 | `-h`, `--help` | | Print help |
 
-The options mean what the methods of the PHP package mean; [pdf.md](pdf.md) describes PDF/A,
-PDF/UA, attachments, invoices, signatures and reproducible output in detail.
+The options mean what the methods of the PHP and Node.js packages mean; [pdf.md](pdf.md) describes
+PDF/A, PDF/UA, attachments, invoices, signatures and reproducible output in detail.
 
 Some details of the command line:
 
@@ -243,7 +244,7 @@ Caused by:
 ## Read and write
 
 The input is a file path; `fagus render` does not read from standard input. Write the HTML to a
-file first, or use the worker or the PHP package.
+file first, or use the worker or one of the packages.
 
 On Linux and macOS, the PDF can go to standard output through `/dev/stdout`:
 
@@ -332,8 +333,8 @@ $ fagus render invoice.html -o invoice.pdf --timings --repeat 20
 ```
 
 The phase times are those of the last run. Each `fagus render` starts a new process that loads
-its fonts first; the PHP package keeps one worker running, which is faster when you render many
-documents.
+its fonts first; the PHP and Node.js packages keep one worker running, which is faster when you
+render many documents.
 
 ## Threads
 
@@ -352,8 +353,9 @@ fagus worker [OPTIONS]
 
 `fagus worker` renders documents, and merges PDFs, for another program: it reads requests from
 standard input and writes PDFs to standard output, in the binary frames of [protocol.md](protocol.md), until its
-input closes. The PHP package starts it and talks to it; it is not meant to be used by hand. Write
-a client of your own only to use Fagus from another language.
+input closes. The PHP and Node.js packages start it and talk to it; it is not meant to be used by
+hand. Write a client of your own only to use Fagus from another language
+([ADR 10](adr/0010-clients-for-other-languages.md) says what such a client must do).
 
 | Option | Default | Description |
 |---|---|---|
@@ -448,8 +450,9 @@ sandbox, and `--no-sandbox` changes nothing.
 `--memory-limit` and `--cpu-limit` set the resource limits of the process (`RLIMIT_AS`,
 `RLIMIT_CPU`), with or without the sandbox, and only on Linux; elsewhere they are an error. The
 memory limit counts the address space, which is larger than the memory in use: leave room, at
-least 1024 MiB. The processor time of a worker adds up over all its documents; the PHP package
-starts a new worker when one has ended.
+least 1024 MiB. The processor time of a worker adds up over all its documents; the packages start
+a new worker when one has ended.
 
 To render without the sandbox, for example to debug a document that reads files through a
-symbolic link out of its root, give `--no-sandbox` (in PHP, `new Engine(sandbox: false)`).
+symbolic link out of its root, give `--no-sandbox` (in PHP, `new Engine(sandbox: false)`; in
+Node.js, `new Engine({ sandbox: false })`).

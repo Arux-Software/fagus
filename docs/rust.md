@@ -1,7 +1,7 @@
 # Rust library
 
-The crate `fagus` is the engine the PHP package and the command line tool are built on. Use it to
-render PDFs inside a Rust program, without a separate process.
+The crate `fagus` is the engine the PHP and Node.js packages and the command line tool are built
+on. Use it to render PDFs inside a Rust program, without a separate process.
 
 ```rust
 let mut engine = fagus::Engine::new();
@@ -55,8 +55,8 @@ documents. Create one and render many documents with it.
 | `render(&self, &Document) -> Result<Output, Error>` | Renders a document to PDF |
 | `render_with_diagnostics(&self, &Document) -> Result<Output, Failure>` | The same; a `Failure` has the `error` and the `diagnostics` found before it |
 
-Fonts, locale and generic families are described in [fonts.md](fonts.md) and
-[php.md](php.md); the Rust methods behave as the PHP options of the same name.
+Fonts, locale and generic families are described in [fonts.md](fonts.md), [php.md](php.md)
+and [node.md](node.md); the Rust methods behave as the options of the packages of the same name.
 
 `Limits` bounds one document as a whole ([cli.md](cli.md#limits) says what it counts):
 `Limits::new()` (also `Default`) has a memory budget of `Limits::DEFAULT_MEMORY` (2 GiB) and no

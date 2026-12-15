@@ -123,7 +123,7 @@ not keep Node.js running, and it ends with the process.
 
 The document describes itself, as in a browser: the page size and margins come from `@page`, the
 PDF's title from `<title>` and its language from `<html lang>`. [Getting
-started](getting-started.md#your-first-pdf-in-php) says more about fonts and files, which work
+started](getting-started.md#your-first-pdf) says more about fonts and files, which work
 the same in Node.js.
 
 ## `Fagus`

@@ -1,17 +1,24 @@
 # Paged media
 
 Fagus takes the page size, margins, headers, footers and page breaks from the document's CSS, as a
-browser does when it prints. There are no PHP options for them: everything on this page goes into
-the stylesheet. This keeps the layout in one place and lets you check a template in Chrome's print
-preview, which shows the same result for nearly everything here. Where Fagus differs from Chrome,
-this page says so.
+browser does when it prints. The PHP and Node.js APIs have no options for them: everything on this
+page goes into the stylesheet. This keeps the layout in one place and lets you check a template in
+Chrome's print preview, which shows the same result for nearly everything here. Where Fagus differs
+from Chrome, this page says so.
 
 All examples are complete documents. Render one with:
 
-```php
+```php PHP
 use Fagus\Fagus;
 
 Fagus::html(file_get_contents('example.html'))->save('example.pdf');
+```
+
+```js Node.js
+import { readFile } from 'node:fs/promises';
+import { Fagus } from 'fagus';
+
+await Fagus.html(await readFile('example.html')).save('example.pdf');
 ```
 
 ## Set the page size and margins
@@ -786,7 +793,7 @@ selectable.
 - Links and other annotations of the template's page are not taken over, nor its form fields or
   tags. In a tagged PDF the template is an artifact, as every background is.
 - PDF/A and PDF/UA do not allow it: Fagus cannot check what the template contains (fonts that are
-  not embedded, transparency), and refuses the document (a `RenderException` that says so, see
+  not embedded, transparency), and refuses the document (a `RenderException`, in Node.js a `RenderError`, that says so, see
   [PDF output](pdf.md#make-an-accessible-pdf-pdfua-1)). Convert the letterhead to SVG
   (`pdftocairo -svg letterhead.pdf letterhead.svg`) and use that instead.
 - A template that needs a password to open is not shown (`image.unsupported`); one its owner only
