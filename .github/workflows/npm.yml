@@ -250,8 +250,9 @@ jobs:
           fi
       - name: Publish
         run: |
+          # With ./ in front: npm reads tarballs/<name>.tgz as the GitHub repository tarballs/<name>.
           while read -r tarball; do
-            npm publish "$tarball" --tag "$TAG" --access public
+            npm publish "./$tarball" --tag "$TAG" --access public
           done < "$RUNNER_TEMP/publish.txt"
 
   # What users get: fagus@<version> from the registry, in an empty project on every system with a
