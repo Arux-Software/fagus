@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="art/banner.png" alt="Fagus: HTML and CSS to PDF for PHP and Laravel, without a browser" width="1280">
+  <img src="art/banner.png" alt="Fagus: HTML and CSS to PDF for PHP, Laravel and Node.js, without a browser" width="1280">
 </p>
 
 <p align="center">
