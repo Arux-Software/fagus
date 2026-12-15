@@ -1,8 +1,8 @@
 # Deployment
 
-Fagus needs its `fagus` binary next to PHP on every server that renders PDFs. The Composer plugin
-installs it with `composer install`; this page covers builds, servers and processes where that
-needs a thought.
+Fagus needs its `fagus` binary next to PHP or Node.js on every server that renders PDFs. The
+Composer plugin installs it with `composer install`, npm with the package `fagus`
+([Node.js](#nodejs)); this page covers builds, servers and processes where that needs a thought.
 
 ## Install the binary in CI and Docker builds
 
@@ -184,11 +184,121 @@ Under PHP-FPM the pool's environment is cleared by default (`clear_env = yes`), 
 `FAGUS_BINARY` in `.env` works, also with a cached configuration, as it is read into
 `config('fagus.binary')`.
 
+## Node.js
+
+The npm package `fagus` brings the binary in a package per platform, `@nforst/fagus-<platform>`,
+which it lists as optional dependencies ([node.md](node.md#the-platform-packages)). npm installs
+the one whose `os`, `cpu` and `libc` match the machine it runs on, from the registry, checked
+against the SHA-512 sum of the lockfile, and without an install script. So the rule is the one of
+every package with a native part: install the dependencies on the platform that runs the code.
+
+### Docker and Alpine
+
+Run `npm ci` in the image that runs the application, and keep the `node_modules` of your machine
+out of it:
+
+```dockerfile
+FROM node:24-alpine
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY . .
+CMD ["node", "server.mjs"]
+```
+
+```text
+# .dockerignore
+node_modules
+```
+
+In Alpine, npm installs `@nforst/fagus-linux-x64-musl` (or `-arm64-musl`), in a Debian or Ubuntu
+image the `-gnu` package; nothing needs to be configured. `--omit=dev` keeps the optional
+dependencies; `--omit=optional` and `--no-optional` leave the binary out. With a multi-stage
+build, run `npm ci` in a stage of the same base image as the final one, so that the C library and
+the architecture match, and copy `node_modules` from there.
+
+`package-lock.json` lists all eight platform packages, whatever platform it was written on, and
+`npm ci` picks the one of the image from it. A lockfile that was updated while a `node_modules`
+was present may lack those of other platforms
+([npm/cli#4828](https://github.com/npm/cli/issues/4828)); then the image ends up without a
+binary, and the engine says so at the first document
+([node.md](node.md#when-the-binary-is-not-found)). Delete `node_modules` and `package-lock.json`,
+install again and commit the lockfile.
+
+To install for another platform than the one npm runs on, such as a build on a Mac for a Linux
+server or a function, name it:
+
+```sh
+npm ci --omit=dev --os=linux --cpu=x64 --libc=glibc
+```
+
+pnpm and Yarn install for other platforms with `supportedArchitectures` (in
+`pnpm-workspace.yaml` or `.yarnrc.yml`). Yarn's Plug'n'Play keeps the platform package unpacked
+on disk, as its binary must be run.
+
+### Servers without access to the npm registry
+
+The usual way is a registry of your own that mirrors npmjs.com, such as Verdaccio, Nexus or
+Artifactory: it must hold `fagus` and the `@nforst/fagus-*` package of each platform you deploy
+to, at the same version.
+
+Where no package can come from a registry, install without the optional dependencies and give
+the engine the binary of the GitHub release of the same version, checked like any download of it
+([verify the binary](#verify-the-binary)):
+
+```sh
+npm ci --omit=dev --omit=optional
+version=$(node -p "require('fagus/package.json').version")
+gh release download "v$version" --repo nforst/fagus -p fagus-x86_64-unknown-linux-gnu -p SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify fagus-x86_64-unknown-linux-gnu --repo nforst/fagus
+install -m 755 fagus-x86_64-unknown-linux-gnu /usr/local/bin/fagus
+```
+
+Then set `FAGUS_BINARY=/usr/local/bin/fagus` for the application, or leave the binary on the
+`PATH`, where the engine looks last. A binary of another release works if it speaks the same
+protocol, but the engine warns about it ([node.md](node.md#warnings)).
+
+### Read-only file systems, serverless functions and bundlers
+
+The engine runs the binary from `node_modules` and writes nothing there, so a read-only file
+system is fine, with one exception: a binary that has lost its executable bit, as some tools that
+copy or zip packages leave it, is made executable on first use, which fails where the file
+system is read-only. Run `chmod 755 node_modules/@nforst/fagus-*/fagus` while the image or the
+archive is built, or set `FAGUS_BINARY`.
+
+For a serverless function, such as one on AWS Lambda, install the dependencies for the
+function's platform (`--os=linux`, `--cpu=x64` or `--cpu=arm64`, `--libc=glibc` for Amazon
+Linux) and deploy `node_modules` with it. Each instance of the function starts its own worker with
+its first document.
+
+A bundler (esbuild, webpack, Rollup or the bundler of a framework) may put `fagus` into a bundle:
+the package holds its version as a constant in its code and reads no file of its own. The binary
+stays outside: the engine looks for the platform package from where its code runs, so the bundle
+needs a `node_modules` with `@nforst/fagus-<platform>` next to it or above it, or `FAGUS_BINARY`.
+The simplest is to mark `fagus` as external (esbuild `--external:fagus`, webpack `externals`,
+Next.js `serverExternalPackages`) and deploy `node_modules` with `fagus` and the platform package
+next to the bundle ([troubleshooting.md](troubleshooting.md#the-binary-is-not-found-in-a-bundle)).
+
+### Worker processes in Node.js
+
+Each `Engine` runs one worker process, started with its first document, and the shared engine of
+`Fagus` serves every document of the Node.js process. Documents given to one engine at the same
+time wait for their turn, in order; for several documents at once, give each its own engine
+([node.md](node.md#render-in-parallel)). Each Node.js process of a cluster, of PM2 or of a
+container replica has engines, and so workers, of its own.
+
+`maxDocuments` and `maxMemory` replace a worker as described [below](#restart-workers), and
+`timeout` limits each answer as [below](#timeouts), on Windows too. An idle worker does not keep
+Node.js running: a script or a job ends without `close()`, and the worker with it
+([node.md](node.md#the-workers-lifetime)).
+
 ## Windows
 
 - The binary is `fagus.exe` for x64; Windows on ARM is not supported.
-- There is no timeout: PHP cannot wait for a pipe with a time limit on Windows, so the engine
-  waits for each answer as long as it takes.
+- There is no timeout in PHP: PHP cannot wait for a pipe with a time limit on Windows, so the
+  engine waits for each answer as long as it takes. The Node.js package has one there too.
 - A running binary is locked. Stop the processes that run it (queue workers, Octane) before
   `composer update` replaces it; otherwise the installer reports that it could not write the
   binary.
@@ -224,7 +334,8 @@ On shared hosting:
 ## Worker processes
 
 The PHP package starts the binary as a worker process with the first document and talks to it
-through pipes ([protocol.md](protocol.md)). The worker keeps fonts and caches warm and renders one
+through pipes ([protocol.md](protocol.md)), as the Node.js package does
+([above](#worker-processes-in-nodejs)). The worker keeps fonts and caches warm and renders one
 document after another until its engine is closed or destroyed. HTML, fonts and PDFs travel
 through the pipes as they are, of any size.
 
@@ -320,7 +431,9 @@ new Engine(timeout: 120.0);   // in Laravel: 'timeout' => 120 in config/fagus.ph
 ```
 
 The limit applies to each answer, not to the whole document: time spent in your resolver
-callback (`resolver()`, `resolveMany()`) does not count. There is no timeout on Windows. Inside
+callback (`resolver()`, `resolveMany()`) does not count. In Node.js each answer of a resolver or
+signature callback gets the same limit, and one that does not come in time stops the worker as
+well ([node.md](node.md#limits)). PHP has no timeout on Windows; Node.js has. Inside
 the worker, each document has a time limit of its own, a tenth less than the timeout unless
 `timeLimit` says otherwise: a document that takes longer in all ends with a `RenderException`
 (`limit.time`), and the worker stays ([php.md](php.md#limits)). For requests, keep the timeout below the
@@ -350,6 +463,9 @@ Fagus is meant to render HTML, CSS, fonts and images from people you do not trus
 ## Verify the binary
 
 The Composer plugin installs only the binary whose SHA-256 the package lists for its release.
+npm installs only the platform package whose SHA-512 sum the lockfile lists; the platform packages
+hold the binaries of the release, byte for byte, and `npm audit signatures` checks the registry's
+signatures and the provenance of what is installed ([SECURITY.md](../SECURITY.md#verify-a-binary)).
 A binary you install yourself, from the release or a mirror (`FAGUS_DOWNLOAD_URL`), can be checked
 against the release's `SHA256SUMS` and the attestation GitHub keeps of its build:
 

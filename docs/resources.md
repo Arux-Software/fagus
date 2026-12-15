@@ -129,8 +129,9 @@ in mind that a document from user input can name any URL. The
 The resolver is asked once for each URL in a render, whatever it answers, however often the
 document names the URL.
 
-The engine waits while the callback runs; the [timeout](deployment.md#timeouts) does not count
-that time, as it limits the wait for the worker's answers.
+The engine waits while the callback runs; in PHP the [timeout](deployment.md#timeouts) does not
+count that time, as it limits the wait for the worker's answers. In Node.js each answer of a
+resolver gets the engine's `timeout` too ([node.md](node.md#limits)).
 
 ## Remote images through the resolver, with a host allowlist
 

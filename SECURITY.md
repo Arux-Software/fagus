@@ -129,3 +129,22 @@ gh attestation verify fagus-x86_64-unknown-linux-gnu --repo nforst/fagus \
 The Composer package goes further: it installs only the binary of its own release whose SHA-256
 it lists (`php/fagus/src/Internal/Release.php`), and those sums are written after the
 attestations were checked ([releasing.md](docs/releasing.md)).
+
+The npm package `fagus` brings the binaries in a package per platform, `@nforst/fagus-<platform>`.
+The workflow that publishes them checks each binary of the release against `SHA256SUMS`, its
+attestation and the sum the Composer package pins before it packs it, so that a platform package
+holds the very bytes of the release binary. It publishes every package through npm's trusted
+publishing, without a token, with a provenance attestation that names the workflow run. npm
+installs a package only with the SHA-512 sum that `package-lock.json` lists for it, and checks
+the registry's signatures and the provenance of what a project has installed with:
+
+```sh
+npm audit signatures
+```
+
+The binary in a platform package can be compared with the release as well:
+
+```sh
+sha256sum node_modules/@nforst/fagus-linux-x64-gnu/fagus
+grep ' fagus-x86_64-unknown-linux-gnu$' SHA256SUMS
+```

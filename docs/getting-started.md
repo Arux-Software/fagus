@@ -1,8 +1,9 @@
 # Getting started
 
-Fagus turns HTML and CSS into PDF the way Chrome prints them. It is one Composer package,
-`nforst/fagus`, with a native engine that Composer downloads for your platform. There is no
-browser, Node or Docker image to install.
+Fagus turns HTML and CSS into PDF the way Chrome prints them. For PHP it is one Composer
+package, `nforst/fagus`, with a native engine that Composer downloads for your platform; for
+Node.js it is the npm package `fagus` ([below](#your-first-pdf-in-nodejs)). There is no browser
+or Docker image to install, and PHP needs no Node.js.
 
 ## Requirements
 
@@ -18,6 +19,8 @@ browser, Node or Docker image to install.
   | FreeBSD (14 or newer, tested on 14 and 15) | x64 |
 
 - For the Laravel integration: Laravel 13. Older versions of Laravel conflict with the package.
+- For Node.js: Node.js 22.12 or newer (Node.js 22 from 22.12 on, or 24 and later), in place of
+  PHP.
 
 Every platform prints the same PDF from the same input.
 
@@ -187,9 +190,45 @@ php artisan vendor:publish --tag=fagus-config
 Use the facade `Fagus\Laravel\Facades\Fagus` in Laravel, not the class `Fagus\Fagus`: the facade
 renders with the engine and the settings of `config/fagus.php`.
 
+## Your first PDF in Node.js
+
+```sh
+npm install fagus
+```
+
+The engine comes with the package: npm installs it from the registry as an optional dependency
+for your platform, `@nforst/fagus-linux-x64-gnu` for example, with no install script and no
+download from GitHub. Do not install with `--omit=optional`, which leaves it out. Save this as
+`invoice.mjs`:
+
+```js
+import { Fagus } from 'fagus';
+
+const html = `<!doctype html>
+<html lang="en">
+<head>
+  <title>Invoice 2026-0042</title>
+  <style>@page { size: A4; margin: 20mm 18mm; }</style>
+</head>
+<body>
+  <h1>Invoice 2026-0042</h1>
+</body>
+</html>`;
+
+const pdf = await Fagus.html(html).baseDirectory('./resources/pdf').save('invoice.pdf');
+
+console.log(pdf.pages);                    // 1
+console.log(pdf.diagnostics.map(String));  // CSS that was ignored, resources that are missing
+```
+
+and run `node invoice.mjs`. The methods are those of the PHP API, and what renders returns a
+promise. Fonts, files and URLs work as described above for PHP. [node.md](node.md) has the whole
+API: resolvers, HTTP responses, merging, signing and the engine.
+
 ## Where to go next
 
 - [php.md](php.md): every method of the PHP API.
+- [node.md](node.md): every method of the Node.js API.
 - [laravel.md](laravel.md): views, responses, disks, queues, Octane and the configuration.
 - [resources.md](resources.md): images, stylesheets, fonts and frames, and what Fagus never reads.
 - [paged-media.md](paged-media.md): page sizes, margins, headers, footers and page numbers.

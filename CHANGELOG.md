@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- A Node.js package: `npm install fagus` (Node.js 22.12 or newer, an ES module that CommonJS loads with `require()`, without a warning from Node.js 22.13 on, with TypeScript types). It has the API of the PHP package with the same method names, asynchronous: `Fagus.html(html).pdfA('3b').save('invoice.pdf')`, `Document`, `Merge`, `Sign`, `Signature` with PKCS#12 files and signer callbacks for keys in a key management service, timestamps and validation data, `Pdf` with `bytes`, `pages`, `diagnostics`, `timings`, `layout()` and `Pdf.contentDisposition()` for HTTP responses, and `Engine` with the options of PHP's in the same units, `maxDocuments`, `maxMemory`, `close()` and `await using`. Resolvers may return promises and are called for the URLs of a batch at once; each answer of a resolver or signature callback gets the engine's `timeout`, as each answer of the worker does; `render()` takes an `AbortSignal`. An engine runs one worker process, which starts with the first document and does not keep Node.js running while it is idle; several engines render in parallel. Errors are `FagusError`, `EngineError`, `RenderError` with its diagnostics and `InvalidArgumentError`. The binary comes from the npm registry in a package per platform, `@nforst/fagus-<platform>`, an optional dependency at the exact version of `fagus` that holds the binary of the GitHub release byte for byte, without an install script; `FAGUS_BINARY` names another. Every version is published by the release workflow with a provenance attestation, which `npm audit signatures` checks ([node.md](docs/node.md), [deployment.md](docs/deployment.md#nodejs)).
+
 ## [1.4.1] - 2026-12-14
 
 ### Fixed

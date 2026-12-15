@@ -1,26 +1,28 @@
 # Fagus documentation
 
-Fagus turns HTML and CSS into PDF for PHP and Laravel, the way Chrome prints them, without a
-browser. Start with [Getting started](getting-started.md); the other pages are references to look
+Fagus turns HTML and CSS into PDF for PHP, Laravel and Node.js, the way Chrome prints them,
+without a browser. Start with [Getting started](getting-started.md); the other pages are references to look
 things up in.
 
 ## Using Fagus
 
-- [Getting started](getting-started.md): requirements, installing the Composer package, the first
-  PDF in PHP and in Laravel.
+- [Getting started](getting-started.md): requirements, installing the Composer package or the
+  npm package, the first PDF in PHP, in Laravel and in Node.js.
 - [PHP API](php.md): documents, the PDF they render to, the engine, diagnostics and exceptions.
 - [Laravel](laravel.md): the facade, Blade views, responses, disks, queues, Octane and the
   configuration.
+- [Node.js API](node.md): the npm package `fagus`: documents, resolvers, HTTP responses, merging,
+  signing, the engine and errors.
 - [Resources](resources.md): where images, style sheets, fonts and frames come from, and what Fagus
   never loads.
-- [Deployment](deployment.md): Docker, Alpine, servers without access to GitHub, binaries of your
-  own, worker processes, speed and memory.
+- [Deployment](deployment.md): Docker, Alpine, servers without access to GitHub or npm, binaries
+  of your own, Node.js, worker processes, speed and memory.
 - [Troubleshooting](troubleshooting.md): error messages, diagnostics, differences from Chrome, and
   moving from Dompdf, mPDF, Browsershot or Snappy.
 - [Coming from wkhtmltopdf](from-wkhtmltopdf.md): the flags of wkhtmltopdf and Snappy as CSS,
   headers and footers, page numbers and tables of contents.
 - [Stability and upgrades](stability.md): what the public API is, what a release may change,
-  deprecations and the supported versions of PHP, Laravel and Rust.
+  deprecations and the supported versions of PHP, Laravel, Node.js and Rust.
 - [Docs for AI assistants](ai-assistants.md): `llms.txt` and an MCP server for coding assistants.
 
 ## Writing documents
@@ -44,9 +46,9 @@ things up in.
 
 - [Command line](cli.md): the `fagus` binary.
 - [Rust library](rust.md): the engine as a Rust crate.
-- [Worker protocol](protocol.md): how PHP talks to the binary.
+- [Worker protocol](protocol.md): how the PHP and Node.js packages talk to the binary.
 
 ## The project
 
-- [Releasing](releasing.md): how a release reaches GitHub and Composer.
+- [Releasing](releasing.md): how a release reaches GitHub, Composer and npm.
 - [Architecture decision records](adr/): why Fagus is built the way it is.

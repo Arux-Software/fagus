@@ -15,7 +15,7 @@
 
 # Fagus
 
-HTML and CSS to PDF for PHP and Laravel, without a browser.
+HTML and CSS to PDF for PHP, Laravel and Node.js, without a browser.
 
 > **Status:** stable since 1.0. It renders real invoices and reports (Quittio's invoice template,
 > Tailwind-style pages) like Chrome prints them, and the CSS coverage keeps growing. Only a major
@@ -33,10 +33,23 @@ Fagus::html($html)->save('invoice.pdf');
 Fagus::html($html)->inline('invoice.pdf'); // or show it in the browser
 ```
 
+In Node.js:
+
+```sh
+npm install fagus
+```
+
+```js
+import { Fagus } from 'fagus';
+
+await Fagus.html(html).save('invoice.pdf');
+```
+
 Fagus is a Composer package that turns HTML and CSS into PDF the way Chrome prints them. There is
 no Chrome, Puppeteer or Node to install, no Docker image and no system library: the rendering
 happens in a native engine written in Rust, which Composer downloads for your platform (checked
-against its SHA-256) and which PHP keeps running as a worker process between documents.
+against its SHA-256) and which PHP keeps running as a worker process between documents. The npm
+package `fagus` brings the same engine to Node.js, with the same API.
 
 - **Simple:** `composer require` is all it takes, on Linux (x64 and arm64, glibc or musl, so Alpine
   too), macOS (Intel and Apple silicon), Windows x64 and FreeBSD x64. Every platform prints the
@@ -72,6 +85,10 @@ publish the configuration if you want to change it:
 ```sh
 php artisan vendor:publish --tag=fagus-config
 ```
+
+For Node.js 22.12 or newer, `npm install fagus` installs the package and, as an optional dependency,
+the binary for your platform from the npm registry, without an install script; the
+[Node.js API](https://fagus.niklasforst.de/docs/node) describes it.
 
 [Getting started](https://fagus.niklasforst.de/docs/getting-started) walks through the first PDF;
 [Deployment](https://fagus.niklasforst.de/docs/deployment) covers Docker, Alpine, servers without access to GitHub and
@@ -146,7 +163,7 @@ in [bench/README.md](bench/README.md#memory-and-cpu-time-memory).
 
 | | Fagus | Chrome (Browsershot, Gotenberg) | WeasyPrint | Dompdf | mPDF |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Installs with | Composer (downloads one binary) | Node, Puppeteer and Chrome, or a service | Python and Pango | Composer | Composer |
+| Installs with | Composer (downloads one binary) or npm | Node, Puppeteer and Chrome, or a service | Python and Pango | Composer | Composer |
 | Licence | MIT or Apache-2.0 | MIT, BSD | BSD-3-Clause | LGPL-2.1 | GPL-2.0 |
 | Flexbox, grid | ✓ | ✓ | ✓² | – | – |
 | Headers and footers in `@page` margin boxes, "page 2 of 5" | ✓ | ✓ | ✓ | –³ | –³ |
@@ -216,7 +233,7 @@ Garamond sets no `fi` ligature in German).
 
 ## How it works
 
-The PHP package starts the `fagus` binary with the first document and talks to it through pipes
+The PHP package, like the npm package, starts the `fagus` binary with the first document and talks to it through pipes
 ([worker protocol](https://fagus.niklasforst.de/docs/protocol)). The worker keeps running while the engine lives: under
 PHP-FPM it serves the documents of one request; in queue workers, under Octane (the Laravel
 integration warms the engine, see [Laravel](https://fagus.niklasforst.de/docs/laravel)) and in FrankenPHP's worker mode it serves every document. HTML, fonts and PDFs travel through the pipes as they are.
@@ -250,6 +267,7 @@ compresses on rayon's global pool.
 |---|---|
 | `composer.json`, `php/fagus` | The Composer package `nforst/fagus` (`Fagus\\`) |
 | `php/laravel` | Its Laravel integration (`Fagus\\Laravel\\`) |
+| `node` | The npm package `fagus` |
 | `crates/fagus-dom` | Arena DOM, HTML parsing (html5ever) |
 | `crates/fagus-css` | CSS parsing (lightningcss), selector matching, rule index |
 | `crates/fagus-style` | Cascade and computed values |
@@ -263,8 +281,8 @@ compresses on rayon's global pool.
 | `crates/fagus-invariants` | Checks of what holds for every layout, for the tests and the fuzzer |
 | `docs` | The [documentation](https://fagus.niklasforst.de/docs) |
 | `docs/adr` | Architecture decision records |
-| `docs/protocol.md` | The worker protocol between the binary and PHP |
-| `docs/releasing.md` | How a release reaches GitHub and Packagist |
+| `docs/protocol.md` | The worker protocol between the binary and the PHP and Node.js packages |
+| `docs/releasing.md` | How a release reaches GitHub, Packagist and npm |
 | `tests/corpus` | Test documents |
 | `bench` | Benchmarks against other engines |
 | `tools` | Scripts for references and comparisons |
@@ -282,6 +300,9 @@ cargo run -p fagus-cli -- render tests/corpus/invoice/invoice-3.html -o /tmp/inv
 
 composer install
 vendor/bin/phpunit      # PHP and Laravel, against target/release/fagus
+
+cd node && npm ci
+FAGUS_BINARY=../target/release/fagus npm test   # Node.js; without it, the tests of the binary are skipped
 ```
 
 ## License

@@ -169,6 +169,102 @@ The fagus binary `/usr/local/bin/fagus` (version 1.2.1) cannot keep the links an
 links and tags out ([pdf.md](pdf.md#keep-the-links-and-the-tags)). Nothing is sent to it. Use the
 binary of the package's release.
 
+## The npm package
+
+The Node.js package rejects with an `EngineError` where the PHP package throws an
+`EngineException`. Its messages about the binary end differently, as there is no installer to
+run: for [another protocol](#another-protocol), a binary that
+[cannot merge](#a-binary-that-cannot-merge) or [cannot keep links or tags](#a-binary-that-cannot-keep-links-or-tags)
+and one that [cannot sign finished PDFs](#a-binary-that-cannot-sign-finished-pdfs), with "Use the
+binary that comes with the package (leave out the `binary` option and FAGUS_BINARY), or point
+them at the binary of version …" with the package's version. The cause and the remedy are those
+above.
+
+### The platform package is not installed
+
+```text
+The fagus binary was not found. It comes with the package @nforst/fagus-linux-x64-gnu, an optional dependency of fagus, which is not installed. The usual causes: the dependencies were installed with `--omit=optional` or `--no-optional`, which leave it out (install them without); or node_modules or package-lock.json come from another platform, as when a Docker image for Linux is built from files made on macOS (install the dependencies where the code runs, with `npm ci` in the image, and keep node_modules out of what is copied into it). Otherwise set FAGUS_BINARY to the path of a fagus binary, or put one on the PATH.
+```
+
+The package with the binary for this machine is not in `node_modules`, `FAGUS_BINARY` is not set
+and there is no `fagus` on the `PATH`. Install the dependencies without `--omit=optional`, run
+`npm ci` where the code runs instead of copying `node_modules`, and check that
+`package-lock.json` lists all eight `@nforst/fagus-*` packages
+([node.md](node.md#when-the-binary-is-not-found), [deployment.md](deployment.md#docker-and-alpine)).
+
+### No platform package for this system
+
+```text
+There is no fagus binary for linux-arm; fagus brings binaries for darwin-arm64, darwin-x64, linux-x64, linux-arm64, win32-x64 and freebsd-x64. Build it from source with `cargo build --release` and set FAGUS_BINARY to it, or put it on the PATH.
+```
+
+Node.js runs on a system without a binary in the release, such as Linux on 32-bit ARM or
+Windows on ARM. Build the binary and set `FAGUS_BINARY`.
+
+### The binary is not executable
+
+```text
+The fagus binary `/app/node_modules/@nforst/fagus-linux-x64-gnu/fagus` is not executable, and it could not be made so: EROFS: read-only file system, chmod '/app/node_modules/@nforst/fagus-linux-x64-gnu/fagus'. Make it executable (`chmod 755`), or set FAGUS_BINARY to a binary that is.
+```
+
+A tool that copied or zipped `node_modules` dropped the executable bit, and the engine could not
+set it again, here because the file system is read-only. Run `chmod 755` on the binary when the
+image or archive is built ([deployment.md](deployment.md#read-only-file-systems-serverless-functions-and-bundlers)).
+
+### Another release, in Node.js
+
+A process warning, once per process for each binary and version, unless the engine has an
+`onWarning` callback:
+
+```text
+(node:4711) [FAGUS_OTHER_RELEASE] FagusWarning: The fagus binary `/usr/local/bin/fagus` is version 1.4.0, this package fagus 1.4.1. Both speak protocol 1, so documents render, but a binary of another release ignores options newer than itself and may lay out differently. Use the binary that comes with the package (leave out the `binary` option and FAGUS_BINARY), or point them at the binary of version 1.4.1.
+```
+
+`FAGUS_BINARY`, the `binary` option or the `PATH` names a binary of another release. Leave them
+out, so that the engine takes the binary of the platform package, or point them at the binary of
+the package's release ([node.md](node.md#warnings)).
+
+### `require()` of an ES module
+
+```text
+Error [ERR_REQUIRE_ESM]: require() of ES Module /app/node_modules/fagus/dist/index.js from /app/invoice.cjs not supported.
+```
+
+`fagus` is an ES module, and Node.js before 22.12, which the package does not support, cannot
+`require()` one. Update Node.js to 22.12 or newer (22.13 or newer loads it without an
+`ExperimentalWarning`), or load the package with `await import('fagus')`
+([node.md](node.md#load-it-from-commonjs)).
+
+### The binary is not found in a bundle
+
+A bundler (esbuild, webpack, the build of a framework) put `fagus` into a bundle, and the engine
+rejects with the message of [a platform package that is not installed](#the-platform-package-is-not-installed)
+although it is: the engine looks for the platform package from where its code runs, now the
+bundle, and finds no `node_modules` with it there. Mark the package as external, or deploy
+`node_modules` with the platform package next to the bundle, or set `FAGUS_BINARY`
+([deployment.md](deployment.md#read-only-file-systems-serverless-functions-and-bundlers)).
+
+### A callback did not answer in time
+
+```text
+The callback that answers a request for resources (`resolver()` or `resolveMany()`) did not answer within 60 seconds, the engine's `timeout`, and the fagus worker was stopped. Let the callback give up sooner, with an AbortSignal for what it waits for (`AbortSignal.timeout()`), or raise `timeout`.
+```
+
+A resolver, or a callback of a signature (`withSigner()`, `timestamp()`, `revocation()`), did not
+answer a request of the worker within the engine's `timeout`. The engine stopped the worker,
+which waited for the answer, and the next document starts a new one; what the callback started
+goes on unless it stops itself. Give network requests in callbacks a time limit shorter than
+`timeout` (`AbortSignal.timeout()`), or raise `timeout` for a service that takes long
+([node.md](node.md#limits)).
+
+### The script does not end
+
+A render waits for its callbacks, at most the engine's `timeout` for each answer. A script that
+waits longer waits for something else: a request that waits for its turn behind a long one, or a
+timer or connection of its own. Cancel a render with its `signal` option
+([node.md](node.md#cancel-a-render)). An idle engine does not keep Node.js running, and needs no
+`close()`.
+
 ## Rendering
 
 ### The worker did not answer in time
