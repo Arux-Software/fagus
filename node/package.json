@@ -1,6 +1,6 @@
 {
   "name": "fagus",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "HTML and CSS to PDF: PDF/A, PDF/UA, ZUGFeRD and Factur-X invoices, forms, encryption and signatures, from a fast engine in Rust without a browser.",
   "keywords": [
     "pdf",

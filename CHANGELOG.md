@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-15
+
+### Fixed
+
+- The npm packages of 1.5.0 were not published: the release workflow handed `npm publish` the path `tarballs/<name>.tgz`, which npm reads as a repository on GitHub and refuses to fetch. It passes `./tarballs/<name>.tgz` now. 1.5.1 is the first release of the Node.js package on npm; 1.5.0 is on GitHub and Packagist only. Nothing else changes.
+
 ## [1.5.0] - 2026-12-15
 
 ### Added
@@ -256,7 +262,8 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/nforst/fagus/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/nforst/fagus/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/nforst/fagus/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/nforst/fagus/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/nforst/fagus/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/nforst/fagus/compare/v1.3.0...v1.4.0

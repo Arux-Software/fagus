@@ -70,7 +70,7 @@ to release when it suits the language.
   workflow runs from the tag of the release, so that commit is the tagged one. A prerelease goes
   to the dist-tag `next`, a release to `latest`, and a patch release of an older minor version to
   `latest-<major>.<minor>`, so that it does not take `latest` from a newer one. The first release
-  on npm is one after 1.4.1 (planned: 1.5.0); 1.4.1 and older are not published there.
+  on npm is one after 1.4.1 (1.5.1, as the workflow of 1.5.0 failed to publish); 1.4.1 and older are not published there.
 - **No check of the binary at run time.** The PHP package checks the SHA-256 because it
   downloads the file itself. With npm, the registry holds the platform package, the lockfile pins
   its SHA-512, npm checks it on every install, and the provenance says where it was built. A

@@ -28,7 +28,7 @@ A release consists of the `fagus` binary for every platform, attached to a GitHu
 
    A version on npm cannot be taken back or replaced, only deprecated (`npm deprecate fagus@0.1.0 "<reason>"`); the fix is a new patch release. A release candidate, published with the tag `next`, tries the step out before users get a version with `npm install fagus`.
 
-   The first release on npm comes from a tag after `v1.4.1` (planned: `v1.5.0`): the tags up to `v1.4.1` hold no Node.js package, and the workflow publishes only the code of the tag it runs from.
+   The first release on npm comes from a tag after `v1.4.1` (`v1.5.1`; the workflow of `v1.5.0` could not publish): the tags up to `v1.4.1` hold no Node.js package, and the workflow publishes only the code of the tag it runs from.
 
    The first release needs a setup once. npm lets a workflow publish a package only once the package exists, so publish placeholders of the nine names by hand (version 0.0.0, with a README that reserves the name):
 

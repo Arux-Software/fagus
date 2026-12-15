@@ -6,7 +6,7 @@
  *
  * @internal
  */
-export const VERSION = '1.5.0';
+export const VERSION = '1.5.1';
 
 /**
  * The protocol of the worker (docs/protocol.md) that this package speaks.
