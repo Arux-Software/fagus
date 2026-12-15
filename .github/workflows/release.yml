@@ -93,14 +93,12 @@ jobs:
       - name: Collect
         if: ${{ !matrix.freebsd }}
         shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
         run: |
           mkdir dist
-          if [[ "$TARGET" == *windows* ]]; then
-            cp "target/$TARGET/release/fagus.exe" "dist/fagus-$TARGET.exe"
+          if [[ "${{ matrix.target }}" == *windows* ]]; then
+            cp "target/${{ matrix.target }}/release/fagus.exe" "dist/fagus-${{ matrix.target }}.exe"
           else
-            cp "target/$TARGET/release/fagus" "dist/fagus-$TARGET"
+            cp "target/${{ matrix.target }}/release/fagus" "dist/fagus-${{ matrix.target }}"
           fi
       # The binaries that the runner can run render a document (FreeBSD's in its VM).
       - name: Run
