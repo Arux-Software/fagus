@@ -1378,6 +1378,54 @@ fn one_page_tagged(
     handmade(&objects.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
+#[test]
+fn remaps_table_header_references_to_their_own_part() {
+    for attributes in [
+        "<< /O /Table /Headers [(header)] >>",
+        "[<< /O /Table /Headers [(header)] >> 0]",
+    ] {
+        let source = one_page_tagged(
+            "8 0 R",
+            "",
+            "",
+            &[0, 1],
+            &[
+                "<< /Type /StructElem /S /Table /P 6 0 R /K [9 0 R 10 0 R] >>",
+                "<< /Type /StructElem /S /TR /P 8 0 R /K [11 0 R] >>",
+                "<< /Type /StructElem /S /TR /P 8 0 R /K [12 0 R] >>",
+                "<< /Type /StructElem /S /TH /P 9 0 R /Pg 3 0 R /ID (header) /K [0] >>",
+                &format!("<< /Type /StructElem /S /TD /P 10 0 R /Pg 3 0 R /A {attributes} /K [1] >>"),
+            ],
+            false,
+            true,
+        );
+        let pdf = merged(&Merge::new().add(source.clone()).add(source).keep_tags(true));
+        let document = Pdf::new(pdf).expect("a PDF hayro reads");
+        let mut references: Vec<Vec<u8>> = document
+            .objects()
+            .into_iter()
+            .filter_map(Object::into_dict)
+            .filter_map(|dict| {
+                let table = match dict.get::<Object<'_>>(b"A")? {
+                    Object::Dict(table) => table,
+                    Object::Array(array) => array.iter::<Dict<'_>>().next()?,
+                    _ => return None,
+                };
+                let headers = table.get::<Array<'_>>(b"Headers")?;
+                Some(
+                    headers
+                        .iter::<hayro_syntax::object::String<'_>>()
+                        .next()?
+                        .as_bytes()
+                        .to_vec(),
+                )
+            })
+            .collect();
+        references.sort();
+        assert_eq!(references, [b"header".to_vec(), b"header-2".to_vec()]);
+    }
+}
+
 /// The kids of the elements of type `role` in the structure tree of `pdf`: MCIDs as numbers,
 /// other kids as `-1`.
 fn kids_of_type(pdf: &[u8], role: &str) -> Vec<Vec<i64>> {

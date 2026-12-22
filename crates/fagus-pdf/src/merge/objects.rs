@@ -1,5 +1,6 @@
 //! Reading objects of a PDF to merge and writing them into the merged PDF.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use hayro_syntax::Pdf;
@@ -20,10 +21,11 @@ pub(super) fn resolve<'a>(pdf: &'a Pdf, item: MaybeRef<Object<'a>>) -> Option<Ob
 }
 
 /// What is left of the objects and bytes a value may be written with.
-struct Left {
+struct Left<'a> {
     objects: usize,
     /// The length `out` may grow to.
     end: usize,
+    header_ids: Option<&'a HashMap<Vec<u8>, Vec<u8>>>,
 }
 
 /// Writes `object` as a direct object: the objects it refers to are written into it, to `depth`
@@ -32,20 +34,36 @@ struct Left {
 /// `null` as well, so that a value never takes them over. What is written counts against the
 /// memory budget.
 pub(super) fn direct(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8) {
+    direct_with_header_ids(out, pdf, object, depth, None);
+}
+
+/// Writes a direct object, remapping string IDs in table header attributes if requested.
+pub(super) fn direct_with_header_ids(
+    out: &mut String,
+    pdf: &Pdf,
+    object: &Object<'_>,
+    depth: u8,
+    header_ids: Option<&HashMap<Vec<u8>, Vec<u8>>>,
+) {
     let start = out.len();
     let mut left = Left {
         objects: OBJECTS,
         end: start + BYTES,
+        header_ids,
     };
-    write(out, pdf, object, depth, &mut left);
+    write(out, pdf, object, depth, &mut left, false);
     fagus_dom::budget::charge(fagus_dom::budget::Kind::Resources, (out.len() - start) as u64);
 }
 
-fn write(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8, left: &mut Left) {
+fn write(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8, left: &mut Left<'_>, header: bool) {
     left.objects = left.objects.saturating_sub(1);
+    let replacement = match object {
+        Object::String(value) if header => left.header_ids.and_then(|ids| ids.get(value.as_bytes())),
+        _ => None,
+    };
     // A string is written in hexadecimal, a name with up to three bytes for one.
     let size = match object {
-        Object::String(value) => 2 * value.as_bytes().len() + 2,
+        Object::String(value) => 2 * replacement.map_or(value.as_bytes().len(), Vec::len) + 2,
         Object::Name(value) => 3 * value.as_ref().len() + 1,
         _ => 8,
     };
@@ -57,7 +75,7 @@ fn write(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8, left: &mut
         Object::Null(_) | Object::Stream(_) => out.push_str("null"),
         Object::Boolean(value) => out.push_str(if *value { "true" } else { "false" }),
         Object::Number(value) => number(out, value.as_f64()),
-        Object::String(value) => string(out, value.as_bytes()),
+        Object::String(value) => string(out, replacement.map_or(value.as_bytes(), Vec::as_slice)),
         Object::Name(value) => name(out, value.as_ref()),
         Object::Array(items) => {
             out.push('[');
@@ -65,7 +83,7 @@ fn write(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8, left: &mut
                 if index > 0 {
                     out.push(' ');
                 }
-                item_value(out, pdf, item, depth, left);
+                item_value(out, pdf, item, depth, left, header);
             }
             out.push(']');
         }
@@ -75,29 +93,37 @@ fn write(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8, left: &mut
                 return;
             }
             out.push_str("<<");
+            let table = left.header_ids.is_some() && dict.get::<Name<'_>>(b"O").as_deref() == Some(b"Table");
             for key in dict.keys() {
                 let Some(item) = dict.get_raw::<Object<'_>>(key.as_ref()) else {
                     continue;
                 };
                 name(out, key.as_ref());
                 out.push(' ');
-                item_value(out, pdf, item, depth, left);
+                item_value(out, pdf, item, depth, left, table && key.as_ref() == b"Headers");
             }
             out.push_str(">>");
         }
     }
 }
 
-fn item_value(out: &mut String, pdf: &Pdf, item: MaybeRef<Object<'_>>, depth: u8, left: &mut Left) {
+fn item_value(
+    out: &mut String,
+    pdf: &Pdf,
+    item: MaybeRef<Object<'_>>,
+    depth: u8,
+    left: &mut Left<'_>,
+    header: bool,
+) {
     if left.objects == 0 || out.len() >= left.end {
         out.push_str("null");
         return;
     }
     match item {
-        MaybeRef::NotRef(object) => write(out, pdf, &object, depth, left),
+        MaybeRef::NotRef(object) => write(out, pdf, &object, depth, left, header),
         MaybeRef::Ref(_) if depth == 0 => out.push_str("null"),
         MaybeRef::Ref(reference) => match pdf.xref().get::<Object<'_>>(reference.into()) {
-            Some(object) => write(out, pdf, &object, depth - 1, left),
+            Some(object) => write(out, pdf, &object, depth - 1, left, header),
             None => out.push_str("null"),
         },
     }
