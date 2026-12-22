@@ -547,7 +547,7 @@ impl<'a> Copier<'a, '_> {
             };
             let mut written = String::new();
             objects::direct(&mut written, self.pdf, &value, objects::DEPTH);
-            if key == b"A" {
+            if key == b"A" && written.contains("/Headers ") {
                 node.attributes = Some((self.pdf, value));
             }
             node.entries.push((key.to_vec(), written));
@@ -816,14 +816,7 @@ impl Writer<'_, '_> {
                 if !renamed.is_empty()
                     && let Some((pdf, attributes)) = &node.attributes
                 {
-                    value.clear();
-                    objects::direct_with_header_ids(
-                        &mut value,
-                        pdf,
-                        attributes,
-                        objects::DEPTH,
-                        Some(renamed),
-                    );
+                    objects::rewrite_table_headers(&mut value, pdf, attributes, renamed);
                 }
                 if let Some(left) = node.row_span_limit {
                     value = clamp_row_span(&value, left);

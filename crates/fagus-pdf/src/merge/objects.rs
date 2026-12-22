@@ -34,11 +34,28 @@ struct Left<'a> {
 /// `null` as well, so that a value never takes them over. What is written counts against the
 /// memory budget.
 pub(super) fn direct(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8) {
-    direct_with_header_ids(out, pdf, object, depth, None);
+    let start = out.len();
+    write_direct(out, pdf, object, depth, None);
+    fagus_dom::budget::charge(fagus_dom::budget::Kind::Resources, (out.len() - start) as u64);
 }
 
-/// Writes a direct object, remapping string IDs in table header attributes if requested.
-pub(super) fn direct_with_header_ids(
+/// Rewrites an already charged attribute buffer with remapped table header IDs.
+pub(super) fn rewrite_table_headers(
+    out: &mut String,
+    pdf: &Pdf,
+    object: &Object<'_>,
+    header_ids: &HashMap<Vec<u8>, Vec<u8>>,
+) {
+    let charged = out.len();
+    out.clear();
+    write_direct(out, pdf, object, DEPTH, Some(header_ids));
+    fagus_dom::budget::charge(
+        fagus_dom::budget::Kind::Resources,
+        out.len().saturating_sub(charged) as u64,
+    );
+}
+
+fn write_direct(
     out: &mut String,
     pdf: &Pdf,
     object: &Object<'_>,
@@ -52,7 +69,6 @@ pub(super) fn direct_with_header_ids(
         header_ids,
     };
     write(out, pdf, object, depth, &mut left, false);
-    fagus_dom::budget::charge(fagus_dom::budget::Kind::Resources, (out.len() - start) as u64);
 }
 
 fn write(out: &mut String, pdf: &Pdf, object: &Object<'_>, depth: u8, left: &mut Left<'_>, header: bool) {
